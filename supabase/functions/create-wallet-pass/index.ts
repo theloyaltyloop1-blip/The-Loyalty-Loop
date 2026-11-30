@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: business, error: bizErr } = await admin
       .from("businesses")
-      .select("id,name,brand_color,logo_url,cover_url,card_design,loyalty_type,loyalty_config,reward_model,reward_threshold_pence")
+      .select("id,name,lat,lng,brand_color,logo_url,cover_url,card_design,loyalty_type,loyalty_config,reward_model,reward_threshold_pence")
       .eq("id", business_id)
       .maybeSingle();
     if (bizErr) throw bizErr;

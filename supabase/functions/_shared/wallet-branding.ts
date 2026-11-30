@@ -18,7 +18,23 @@ export type WalletShop = {
   logo_url?: string | null;
   cover_url?: string | null;
   card_design?: { color?: unknown; secondary?: unknown; photo?: unknown } | null;
+  lat?: number | null;
+  lng?: number | null;
 };
+
+export type WalletLocation = { latitude: number; longitude: number };
+
+/**
+ * The shop's position for the Wallet "nearby" prompt, or [] when it is missing or
+ * not trustworthy (not a number, outside the globe, or the 0,0 placeholder).
+ * Wallet shows the pass on the lock screen when the phone is near it.
+ */
+export function walletLocations(shop: WalletShop): WalletLocation[] {
+  const { lat, lng } = shop;
+  if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return [];
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return [];
+  return [{ latitude: lat, longitude: lng }];
+}
 
 export type Rgba = { width: number; height: number; data: Uint8Array | Uint8ClampedArray };
 
@@ -142,6 +158,7 @@ export type ClassInputs = {
 /** The shop-branded LoyaltyClass. reviewStatus is added by the caller (insert only). */
 export function buildLoyaltyClass(i: ClassInputs): Record<string, unknown> {
   const name = i.shop.name;
+  const locations = walletLocations(i.shop);
   return {
     id: i.classId,
     issuerName: name,
@@ -150,5 +167,7 @@ export function buildLoyaltyClass(i: ClassInputs): Record<string, unknown> {
     programLogo: image(i.programLogoUri, `${name} logo`),
     ...(i.wideLogoUri ? { wideProgramLogo: image(i.wideLogoUri, `${name} logo`) } : {}),
     ...(i.heroUri ? { heroImage: image(i.heroUri, `${name} loyalty card`) } : {}),
+    // Set on the class so every pass already saved for this shop gets it on the next patch.
+    ...(locations.length ? { locations } : {}),
   };
 }

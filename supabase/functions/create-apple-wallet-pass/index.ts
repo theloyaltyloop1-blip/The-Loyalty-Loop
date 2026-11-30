@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import forge from "npm:node-forge@1";
 import { ICON_1X, ICON_2X, ICON_3X, LOGO_1X, LOGO_2X, LOGO_3X } from "./pass-images.ts";
 import { loadWalletExtras, loadWalletTiers, walletProgress } from "../_shared/wallet-progress.ts";
+import { walletLocations } from "../_shared/wallet-branding.ts";
 
 // Generates a signed Apple Wallet (.pkpass) file for a customer's loyalty
 // card at a given business. Unlike Google Wallet (a signed JWT Google's own
@@ -179,7 +180,7 @@ async function buildPass(businessId: string, userId: string): Promise<Response> 
 
   const { data: business, error: bizErr } = await admin
     .from("businesses")
-    .select("id,name,brand_color,loyalty_type,loyalty_config,reward_model,reward_threshold_pence")
+    .select("id,name,lat,lng,brand_color,loyalty_type,loyalty_config,reward_model,reward_threshold_pence")
     .eq("id", business_id)
     .maybeSingle();
   if (bizErr) throw bizErr;
@@ -212,6 +213,10 @@ async function buildPass(businessId: string, userId: string): Promise<Response> 
     backgroundColor: hexToRgb(business.brand_color || "#E8703B"),
     foregroundColor: "rgb(255, 255, 255)",
     labelColor: "rgb(255, 255, 255)",
+    // Lock-screen prompt when the phone is near the shop. Only added when the shop has a real position.
+    ...(walletLocations(business).length
+      ? { locations: walletLocations(business).map((l) => ({ ...l, relevantText: `${business.name}: show your card` })) }
+      : {}),
     storeCard: {
       primaryFields: [{ key: "balance", label: progress.label, value: progress.value }],
       secondaryFields: [

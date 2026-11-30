@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  brandHash, buildLoyaltyClass, heroFromPhoto, heroSource, logoLuminance, paddedLogo, resize, walletColour,
+  walletLocations, brandHash, buildLoyaltyClass, heroFromPhoto, heroSource, logoLuminance, paddedLogo, resize, walletColour,
   HERO_H, HERO_W, LOGO_SIZE,
 } from "./wallet-branding.ts";
 
@@ -83,4 +83,18 @@ test("class carries the shop's own branding, not Loyalty Loop's", () => {
   const bare = buildLoyaltyClass({ shop: { id: "1", name: "B" }, classId: "x", programLogoUri: "u" });
   assert.equal("heroImage" in bare, false);
   assert.equal("wideProgramLogo" in bare, false);
+});
+
+test("nearby prompt: a real shop position becomes a location, bad values are dropped", () => {
+  assert.deepEqual(walletLocations({ id: "1", name: "A", lat: 51.4274, lng: -0.1679 }), [{ latitude: 51.4274, longitude: -0.1679 }]);
+  for (const bad of [{}, { lat: null, lng: null }, { lat: 0, lng: 0 }, { lat: 91, lng: 0.1 }, { lat: 51, lng: 181 }, { lat: NaN, lng: 1 }, { lat: "51.4", lng: "-0.1" }]) {
+    assert.deepEqual(walletLocations({ id: "1", name: "A", ...bad }), []);
+  }
+});
+
+test("class gets locations only when the shop has a position", () => {
+  const withPos = buildLoyaltyClass({ shop: { id: "1", name: "A", lat: 51.4, lng: -0.2 }, classId: "x", programLogoUri: "u" });
+  assert.deepEqual(withPos.locations, [{ latitude: 51.4, longitude: -0.2 }]);
+  const without = buildLoyaltyClass({ shop: { id: "1", name: "A" }, classId: "x", programLogoUri: "u" });
+  assert.equal("locations" in without, false);
 });

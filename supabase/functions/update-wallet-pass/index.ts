@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     const [{ data: business }, { data: staff }] = await Promise.all([
-      admin.from("businesses").select("id,owner_id,name,brand_color,logo_url,cover_url,card_design,loyalty_type,loyalty_config,reward_model,reward_threshold_pence").eq("id", businessId).maybeSingle(),
+      admin.from("businesses").select("id,owner_id,name,lat,lng,brand_color,logo_url,cover_url,card_design,loyalty_type,loyalty_config,reward_model,reward_threshold_pence").eq("id", businessId).maybeSingle(),
       admin.from("staff_members").select("id").eq("business_id", businessId).eq("user_id", caller.id).eq("status", "active").maybeSingle(),
     ]);
     if (!business || (business.owner_id !== caller.id && !staff)) {
