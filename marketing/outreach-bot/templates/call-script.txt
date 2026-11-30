@@ -1,0 +1,26 @@
+OPENER
+Hi, is that [shop name]? My name's Zahi, I'm a local founder, I grew up near Wimbledon. Have you got 30 seconds? I'll be quick, and if it's a bad time just say.
+
+PITCH
+{{pitch}}
+
+ASK
+Would it be worth ten minutes this week? I can pop in, or send you the free sign-up link, whichever is easier.
+
+IF THEY ASK "WHAT IS IT?"
+It replaces the paper stamp card. A customer scans a code with their phone, gets a stamp, and you can see who comes back. Free to start, nothing to buy.
+
+IF THEY ALREADY HAVE A LOYALTY CARD OR APP
+That's fine. Do you find regulars actually use it? We're free and there's no hardware, so some shops just try it alongside.
+
+IF "NOT INTERESTED" OR "STOP CALLING"
+No problem at all, thanks for your time. (Press Not interested: they are added to do-not-contact and never contacted again.)
+
+IF "SEND ME AN EMAIL"
+Happy to. What's the best address? (Only email people who ask you to. Write it in the notes box.)
+
+IF THE OWNER ISN'T THERE
+Ask when they're usually in, and note it with Call back plus a date.
+
+RULES
+Be honest about who you are and why you're calling. Never pressure. Leave no voicemail pitch: just your name and "I'll try again".
