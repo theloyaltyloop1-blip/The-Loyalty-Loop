@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { deleteShopAndFiles } from "./cleanup.ts";
@@ -10,12 +11,12 @@ Deno.serve(async req => {
     const authorization = req.headers.get("Authorization");
     if (!authorization?.startsWith("Bearer ")) return json({ error: "Not authenticated" }, 401);
     const url = Deno.env.get("SUPABASE_URL")!;
-    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const admin = createClient(url, secretKey(), { auth: { persistSession: false } });
     const { data: { user }, error: authError } = await admin.auth.getUser(authorization.slice(7));
     if (authError || !user) return json({ error: "Not authenticated" }, 401);
     const { business_id, confirmation_name } = await req.json();
     if (typeof business_id !== "string" || !/^[0-9a-f-]{36}$/i.test(business_id) || typeof confirmation_name !== "string") return json({ error: "Invalid shop or confirmation" }, 400);
-    const caller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
+    const caller = createClient(url, publishableKey(), { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
     const { data: found, error: lookupError } = await admin.from("businesses").select("owner_id,name,business_private(verification_document_path)").eq("id", business_id).single();
     if (lookupError || !found) return json({ error: "Shop not found" }, 404);
     const shop = { ...found, verification_document_path: (found.business_private as { verification_document_path: string | null } | null)?.verification_document_path ?? null };

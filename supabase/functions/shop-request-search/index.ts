@@ -1,7 +1,8 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'jsr:@supabase/supabase-js@2';
 import {searchHandler} from '../_shared/shop-requests.ts';
-const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const admin=createClient(Deno.env.get('SUPABASE_URL')!,secretKey());
 Deno.serve(searchHandler({
  user:async jwt=>{const {data,error}=await admin.auth.getUser(jwt);return error?null:data.user?.id??null;},
  consume:async id=>{const {data,error}=await admin.rpc('consume_shop_search',{p_user_id:id});if(error)throw Error('budget unavailable');return data===true;},

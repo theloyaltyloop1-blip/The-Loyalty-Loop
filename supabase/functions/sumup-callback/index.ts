@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 // SumUp sends the owner's browser back here after they approve access. No JWT
 // is possible on a redirect, so the one-time `state` (bound to the owner and
 // business that started the flow) is the authentication.
@@ -6,7 +7,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { exchangeCode, fetchMerchantCode } from "../_shared/sumup.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const APP = Deno.env.get("APP_BASE_URL") ?? "https://www.the-loyalty-loop.com";
 
 const back = (result: string) =>

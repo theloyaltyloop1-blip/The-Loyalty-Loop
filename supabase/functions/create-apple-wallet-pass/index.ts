@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import forge from "npm:node-forge@1";
@@ -17,7 +18,7 @@ import { loadWalletExtras, loadWalletTiers, walletProgress } from "../_shared/wa
 // deferred.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const PASS_TYPE_ID = Deno.env.get("APPLE_PASS_TYPE_ID");
 const TEAM_ID = Deno.env.get("APPLE_PASS_TEAM_ID");
 const CERT_PEM = Deno.env.get("APPLE_PASS_CERT_PEM");
@@ -282,7 +283,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "business_id is required" }), { status: 400, headers: jsonHeaders });
     }
 
-    const userClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const userClient = createClient(SUPABASE_URL, publishableKey(), {
       global: { headers: { Authorization: authHeader } },
     });
     const {

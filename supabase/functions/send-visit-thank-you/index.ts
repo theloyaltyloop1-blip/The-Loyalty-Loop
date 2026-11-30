@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canSendVisitThankYou } from "../_shared/visit-thank-you-auth.ts";
@@ -11,8 +12,8 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("Missing authorization");
 
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const authed = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey());
+    const authed = createClient(Deno.env.get("SUPABASE_URL")!, publishableKey(), {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: { user }, error: authError } = await admin.auth.getUser(authHeader.replace("Bearer ", ""));

@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'jsr:@supabase/supabase-js@2';
 import {sameSecret,sendWhatsAppTemplate,type WhatsAppJob} from '../_shared/whatsapp-dispatch.ts';
@@ -6,7 +7,7 @@ Deno.serve(async req=>{
   if(!await sameSecret(Deno.env.get('WHATSAPP_DISPATCH_SECRET'),req.headers.get('authorization'))) return new Response('unauthorized',{status:401});
   const key=Deno.env.get('META_WHATSAPP_ACCESS_TOKEN'),phone=Deno.env.get('META_WHATSAPP_PHONE_NUMBER_ID');
   if(!key||!phone) return Response.json({error:'not configured'},{status:503});
-  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const db=createClient(Deno.env.get('SUPABASE_URL')!,secretKey());
   let sent=0;
   try {
     for(let i=0;i<50;i++) {

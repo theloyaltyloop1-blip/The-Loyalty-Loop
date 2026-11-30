@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 // Delivers Expo push notifications for one announcement.
 //
 // Called by the database (pg_net) right after a shop announcement or a
@@ -40,7 +41,7 @@ Deno.serve(async (req) => {
   const announcementId = typeof body?.announcement_id === "string" ? body.announcement_id : "";
   if (!UUID.test(announcementId)) return json({ error: "announcement_id (uuid) is required" }, 400);
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey());
   const summary = { claimed: 0, pushed: 0, skippedOptedOut: 0, skippedNoDevice: 0, deliveryErrors: 0, prunedTokens: 0 };
   const errorsByNotification = new Map<string, string>();
   let businessNameCache: string | null | undefined;

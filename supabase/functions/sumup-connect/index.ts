@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 // Owner starts or ends the SumUp till link. JWT-required; the caller must own
 // the business (or be an admin) - checked here, not implied by the JWT.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -5,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildAuthorizeUrl } from "../_shared/sumup.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const CLIENT_ID = Deno.env.get("SUMUP_CLIENT_ID");
 
 const cors = {

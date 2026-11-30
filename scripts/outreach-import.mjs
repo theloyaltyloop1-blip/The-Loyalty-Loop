@@ -7,7 +7,7 @@
 // marketing/london-leads live, untracked):
 //
 //   node scripts/outreach-import.mjs                 dry run: reads everything, prints counts, writes nothing
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/outreach-import.mjs --apply
+//   SUPABASE_URL=... SUPABASE_SECRET_KEY=... node scripts/outreach-import.mjs --apply
 //
 // Options: --root <project folder> (default: current folder).
 // Safe to run twice: leads of each list are replaced, everything else is
@@ -167,9 +167,9 @@ console.log(`  mail server in .env: port ${env.SMTP_PORT || "?"}${env.SMTP_PORT 
 if (!APPLY) process.exit(0);
 
 // ---------- write (service role, PostgREST) ----------
-const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!URL_ || !KEY) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for --apply.");
-const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!URL_ || !KEY) throw new Error("Set SUPABASE_URL and SUPABASE_SECRET_KEY (or the legacy SUPABASE_SERVICE_ROLE_KEY) for --apply.");
+const headers = { apikey: KEY, ...(KEY.startsWith("eyJ") ? { Authorization: `Bearer ${KEY}` } : {}), "Content-Type": "application/json" };
 
 async function rest(method, pathAndQuery, body, prefer) {
   const res = await fetch(`${URL_}/rest/v1/${pathAndQuery}`, { method, headers: { ...headers, ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });

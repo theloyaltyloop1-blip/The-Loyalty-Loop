@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { secretKey } from "../_shared/supabase-keys.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { handleFidelWebhook } from "./handler.ts";
 import { configuredRoute } from "./route.ts";
@@ -6,7 +7,7 @@ import { sendPendingPushes } from "../_shared/push.ts";
 import { supabasePushStore } from "../_shared/push-store.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const serviceRoleKey = secretKey() || undefined;
 
 Deno.serve(async (request) => {
   if (!supabaseUrl || !serviceRoleKey) {

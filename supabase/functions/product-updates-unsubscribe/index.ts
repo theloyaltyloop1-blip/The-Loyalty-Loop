@@ -1,3 +1,4 @@
+import { secretKey, unsubscribeSigningSecrets } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { verifyUnsubscribe } from "../_shared/release-email.ts";
@@ -10,7 +11,7 @@ import { verifyUnsubscribe } from "../_shared/release-email.ts";
 // A GET does nothing, so link scanners can't unsubscribe people.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -31,7 +32,9 @@ Deno.serve(async (req) => {
       u = String(body.u ?? "");
       t = String(body.t ?? "");
     }
-    if (!(await verifyUnsubscribe(u, t, SERVICE_ROLE_KEY))) return reply({ error: "This unsubscribe link isn't valid." }, 400);
+    let valid = false;
+    for (const secret of unsubscribeSigningSecrets()) if (await verifyUnsubscribe(u, t, secret)) valid = true;
+    if (!valid) return reply({ error: "This unsubscribe link isn't valid." }, 400);
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { error } = await admin.from("profiles").update({ product_updates_opted_out: true }).eq("id", u);

@@ -1,3 +1,4 @@
+import { secretKey, unsubscribeSigningSecrets } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { bodyToText, chunk, renderEmailHtml, signUnsubscribe, unsubscribeApiUrl, unsubscribeUrl } from "../_shared/release-email.ts";
@@ -16,7 +17,7 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = [Deno.env.get("RELEASE_FROM_EMAIL"), Deno.env.get("RESEND_FROM_EMAIL")]
   .find((v) => v && !v.includes("resend.dev")) ?? "The Loyalty Loop <hello@the-loyalty-loop.com>";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",
@@ -30,8 +31,8 @@ type Announcement = { id: string; audience: "owners" | "shoppers"; subject: stri
 type Recipient = { user_id: string; email: string; first_name: string | null };
 
 async function buildEmail(a: Announcement, r: Recipient, subjectPrefix = "") {
-  const token = await signUnsubscribe(r.user_id, SERVICE_ROLE_KEY);
-  const pageUrl = await unsubscribeUrl(r.user_id, SERVICE_ROLE_KEY);
+  const token = await signUnsubscribe(r.user_id, unsubscribeSigningSecrets()[0]);
+  const pageUrl = await unsubscribeUrl(r.user_id, unsubscribeSigningSecrets()[0]);
   return {
     from: FROM_EMAIL,
     to: [r.email],

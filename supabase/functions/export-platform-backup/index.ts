@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -5,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // intentionally admin-only and never exports passwords, database credentials,
 // service secrets, or Storage object bytes.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const PAGE_SIZE = 1_000;
 const MAX_ROWS_PER_TABLE = 100_000;
 // Recovery-minimised data set. It restores the customer/shop/loyalty service
@@ -30,7 +31,7 @@ const headers = { ...corsHeaders, "Content-Type": "application/json", "Cache-Con
 async function requireAdmin(req: Request) {
   const authHeader = req.headers.get("Authorization") ?? "";
   const jwt = authHeader.replace("Bearer ", "");
-  const auth = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { global: { headers: { Authorization: authHeader } } });
+  const auth = createClient(SUPABASE_URL, publishableKey(), { global: { headers: { Authorization: authHeader } } });
   const { data, error } = await auth.auth.getUser(jwt);
   if (error || !data.user) throw new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers });
 

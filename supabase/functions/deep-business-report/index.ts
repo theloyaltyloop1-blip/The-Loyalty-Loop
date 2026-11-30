@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -11,7 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",
@@ -66,7 +67,7 @@ Deno.serve(async (req: Request) => {
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const jwt = authHeader.replace("Bearer ", "");
-    const authed = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    const authed = createClient(SUPABASE_URL, publishableKey(), {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: userData, error: userErr } = await authed.auth.getUser(jwt);

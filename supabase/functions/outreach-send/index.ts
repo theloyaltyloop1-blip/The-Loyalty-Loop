@@ -1,3 +1,4 @@
+import { isServiceCaller, secretKey } from "../_shared/supabase-keys.ts";
 // Outreach sender: the online version of the local bot's auto-send loop
 // (marketing/outreach-bot/server.mjs tick() + sendNext(), lib.mjs sendStep()).
 //
@@ -26,7 +27,7 @@ import {
 } from "../_shared/outreach-core.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SERVICE_ROLE_KEY = secretKey();
 const SMTP = {
   host: (Deno.env.get("OUTREACH_SMTP_HOST") ?? "").trim(),
   port: Number(Deno.env.get("OUTREACH_SMTP_PORT") || "465"),
@@ -54,15 +55,6 @@ type Result = {
   sent?: boolean; dryRun?: boolean; skipped?: string; error?: string;
   to?: string; email?: string; step?: string; subject?: string; text?: string;
 };
-
-const encoder = new TextEncoder();
-function sameSecret(expected: string, received: string) {
-  const a = encoder.encode(expected), b = encoder.encode(received);
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
-  return d === 0;
-}
 
 function smtpProblem(fromEmail: string): string | null {
   if (!SMTP.host || !SMTP.user || !SMTP.pass) return "Email account not set up yet (OUTREACH_SMTP_* secrets missing).";
@@ -295,7 +287,7 @@ Deno.serve(async (req) => {
   if (cronSecret) {
     const { data } = await db.rpc("outreach_cron_secret_ok", { _secret: cronSecret });
     if (data === true) caller = "cron";
-  } else if (token && sameSecret(SERVICE_ROLE_KEY, token)) {
+  } else if (isServiceCaller(req)) {
     caller = "cron";
   } else if (token) {
     const { data: u } = await db.auth.getUser(token);

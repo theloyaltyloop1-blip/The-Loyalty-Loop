@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -14,7 +15,7 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 // Never onboarding@resend.dev: Resend only delivers that to the account owner.
 const RESEND_FROM_EMAIL = [Deno.env.get("RESEND_FROM_EMAIL")].find((v) => v && !v.includes("resend.dev")) ?? "The Loyalty Loop <hello@the-loyalty-loop.com>";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",

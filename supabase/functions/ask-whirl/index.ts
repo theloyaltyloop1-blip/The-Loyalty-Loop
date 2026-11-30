@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { programmeProgressText } from "../_shared/whatsapp-messages.ts";
@@ -16,7 +17,7 @@ import {
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const ENABLED = (Deno.env.get("WHIRL_ENABLED") ?? "true").toLowerCase() !== "false";
 
 const MEMBER_COLUMNS = "user_id,reward_progress_pence,stamp_count,points_balance,visit_count,current_tier";
@@ -48,7 +49,7 @@ Deno.serve(async (req: Request) => {
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     const jwt = authHeader.replace("Bearer ", "");
-    const authed = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { global: { headers: { Authorization: authHeader } } });
+    const authed = createClient(SUPABASE_URL, publishableKey(), { global: { headers: { Authorization: authHeader } } });
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: userData, error: userErr } = jwt ? await authed.auth.getUser(jwt) : { data: null, error: true };
     const userId = !userErr && userData?.user ? userData.user.id : null;

@@ -1,3 +1,4 @@
+import {serviceHeaders} from './supabase-keys.ts';
 import {sameSecret} from './whatsapp-dispatch.ts';
 import {operatorEmail,type ReadyShop} from './shop-requests.ts';
 export type NotifyShop=ReadyShop&{status:string;lease?:string};
@@ -12,7 +13,7 @@ export function notifyHandler(store:NotifyStore,fetchFn:typeof fetch,env:(name:s
    if(mode==='joined'){
     const ids=await store.joined(place_id);
     let failed=0;for(const id of ids){try{const r=await fetchFn(`${env('SUPABASE_URL')}/functions/v1/send-user-push`,{method:'POST',
-     headers:{'Content-Type':'application/json',Authorization:`Bearer ${env('SUPABASE_SERVICE_ROLE_KEY')}`,'x-shop-request-secret':secret!},
+     headers:{'Content-Type':'application/json',...serviceHeaders(env),'x-shop-request-secret':secret!},
      body:JSON.stringify({notification_id:id}),signal:AbortSignal.timeout(15000)});if(!r.ok)failed++;}catch{failed++;}}
     return Response.json({processed:ids.length-failed,failed},{status:failed?207:200});
    }
