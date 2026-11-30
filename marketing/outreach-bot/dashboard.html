@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outreach Bot</title>
+<style>
+:root{
+  --paper:#f7f3ec;--card:#fffdf9;--ink:#1d1b2e;--mute:#6b6880;--line:#e7e0d4;
+  --indigo:#34337a;--indigo-soft:#e6e5f6;--pacific:#2a7f9e;--pacific-soft:#ddf0f6;
+  --sage:#4f8a62;--sage-soft:#e1f0e5;--coral:#d9663f;--coral-soft:#fbe6dd;--sun:#c99319;--sun-soft:#fbf0d2;
+  --shadow:0 1px 2px rgba(29,27,46,.06),0 8px 24px rgba(29,27,46,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#13121b;--card:#1d1c28;--ink:#eeeaf6;--mute:#a19db5;--line:#2f2d3e;
+  --indigo:#a3a2f2;--indigo-soft:#2a2950;--pacific:#6cc3e0;--pacific-soft:#173540;
+  --sage:#86c79a;--sage-soft:#1b3424;--coral:#f08d68;--coral-soft:#3d2219;--sun:#e8bd55;--sun-soft:#3a2f12;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 80px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow);overflow-x:auto;max-width:100%}
+nav button{border:0;background:none;border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--mute);white-space:nowrap}
+nav button.on{background:var(--indigo);color:#fff}
+@media (prefers-color-scheme:dark){nav button.on{color:#13121b}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 12px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}
+@media (max-width:820px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+.stat{border-radius:14px;padding:14px;background:var(--indigo-soft)}
+.stat b{display:block;font-size:28px;line-height:1.1;color:var(--indigo)}
+.stat span{color:var(--mute);font-size:13px}
+.stat.p{background:var(--pacific-soft)}.stat.p b{color:var(--pacific)}
+.stat.s{background:var(--sage-soft)}.stat.s b{color:var(--sage)}
+.stat.c{background:var(--sun-soft)}.stat.c b{color:var(--sun)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero .state{display:flex;align-items:center;gap:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--mute);flex:none}
+.dot.live{background:var(--sage);box-shadow:0 0 0 6px var(--sage-soft);animation:pulse 2s infinite}
+.dot.wait{background:var(--sun);box-shadow:0 0 0 6px var(--sun-soft)}
+@keyframes pulse{50%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){.dot.live{animation:none}}
+.hero h3{margin:0;font-size:18px}.hero p{margin:2px 0 0;color:var(--mute)}
+.switch{position:relative;width:62px;height:34px;border-radius:999px;border:0;background:var(--line);cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch.on{background:var(--sage)}.switch.on::after{transform:translateX(28px)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 16px;background:var(--indigo);color:#fff;cursor:pointer;text-decoration:none;font-weight:500}
+@media (prefers-color-scheme:dark){.btn{color:#13121b}}
+.btn.ghost{background:transparent;color:var(--indigo);border:1px solid var(--indigo)}
+.btn.sage{background:var(--sage)}.btn.coral{background:var(--coral)}.btn.pacific{background:var(--pacific)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.warn{background:var(--coral-soft);color:var(--coral);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.note{background:var(--sun-soft);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.muted{color:var(--mute)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;padding:8px}
+td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}
+td .sub{display:block;color:var(--mute);font-size:13px}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-due{background:var(--pacific-soft);color:var(--pacific)}
+.st-waiting{background:var(--indigo-soft);color:var(--indigo)}
+.st-finished{background:var(--line);color:var(--mute)}
+.st-stopped{background:var(--sage-soft);color:var(--sage)}
+.st-do-not-contact,.st-no-consent{background:var(--coral-soft);color:var(--coral)}
+.st-emailed-before{background:var(--sun-soft);color:var(--sun)}
+.steps{display:flex;gap:4px}
+.steps i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.steps i.done{background:var(--indigo)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--indigo-soft);border-color:var(--indigo);color:var(--indigo)}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{min-height:360px;font:13.5px/1.5 ui-monospace,Consolas,monospace}
+label.f{display:block;margin-bottom:10px}
+label.f span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.log{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}
+.log li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.log li:first-child{border-top:0}
+.log time{color:var(--mute);font-size:12px;white-space:nowrap;min-width:92px}
+.ev{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--indigo)}
+.ev.sent{background:var(--pacific)}.ev.stopped{background:var(--sage)}.ev.error,.ev.paused{background:var(--coral)}.ev.linkedin{background:#0a66c2}.ev.call{background:var(--sun)}
+.li-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:var(--card)}
+.li-card.done{opacity:.55}
+.li-card header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+pre.msg{white-space:pre-wrap;background:var(--paper);border-radius:10px;padding:10px;margin:6px 0;font-family:inherit;font-size:14px;line-height:1.45}
+.checks{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.check{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;background:var(--card)}
+.check.on{background:#0a66c2;border-color:#0a66c2;color:#fff}
+.ig .check.on{background:#c13584;border-color:#c13584}
+.ig .check.no.on{background:var(--coral);border-color:var(--coral)}
+.btn.ig-btn{background:linear-gradient(45deg,#f58529,#dd2a7b 55%,#8134af);color:#fff}
+.seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:5px 14px;cursor:pointer;color:var(--mute)}
+.seg button.on{background:#c13584;color:#fff}
+.flag{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;font-weight:600}
+.flag.ok{background:var(--sage-soft);color:var(--sage)}.flag.check{background:var(--sun-soft);color:var(--sun)}
+.liked{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}.liked input{flex:1;min-width:160px}
+.sheet-bg{position:fixed;inset:0;background:rgba(19,18,27,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px;animation:up .22s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:760px){.sheet-bg{align-items:center}.sheet{border-radius:22px}}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sheet h3{margin:0 0 4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;z-index:30;display:none;max-width:90vw}
+.toast.bad{background:var(--coral);color:#fff}
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.reasons button{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:12px;cursor:pointer;text-align:left}
+.reasons button b{display:block}
+.reasons button:hover{border-color:var(--indigo)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Outreach Bot <small>The Loyalty Loop · email, LinkedIn and Instagram</small></h1>
+    <nav id="tabs">
+      <button data-tab="overview" class="on">Overview</button>
+      <button data-tab="leads">Leads</button>
+      <button data-tab="linkedin">LinkedIn</button>
+      <button data-tab="instagram">Instagram</button>
+      <button data-tab="calls">Call list</button>
+      <button data-tab="emails">Emails</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+  </header>
+  <div class="warn hidden" id="downBanner" style="font-weight:600"></div>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <div id="warnings"></div>
+    <div class="card hero">
+      <div class="state"><div id="autoDot" class="dot"></div><div><h3 id="autoTitle">…</h3><p id="autoSub"></p></div></div>
+      <div class="row"><button class="btn ghost" id="sendNext">Send next email now</button><button id="autoSwitch" class="switch" aria-label="Auto-send"></button></div>
+    </div>
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="stat"><b id="sToday">0</b><span>emails sent today</span></div>
+      <div class="stat p"><b id="sDue">0</b><span>shops due an email</span></div>
+      <div class="stat s"><b id="sBooked">0</b><span>calls booked</span></div>
+      <div class="stat c"><b id="sReply">0%</b><span>reply rate</span></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Sequence</h2><div id="funnel"></div></div>
+      <div class="card"><h2>Next up</h2><div id="nextUp"></div></div>
+    </div>
+    <div class="card"><h2>Activity</h2><ul class="log" id="log"></ul></div>
+  </section>
+
+  <!-- LEADS -->
+  <section id="leads" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Leads <span class="muted" id="leadsFileName"></span></h2><input type="text" id="search" placeholder="Search shop or email" style="max-width:260px"></div>
+      <div class="filters" id="filters"></div>
+      <div class="tablewrap"><table><thead><tr><th>Shop</th><th>Progress</th><th>Status</th><th></th></tr></thead><tbody id="leadRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- LINKEDIN -->
+  <section id="linkedin" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">LinkedIn queue</h2>
+        <div class="row"><span class="muted" id="liToday"></span>
+          <select id="liAngle" style="width:auto"><option value="pain">Pain points</option><option value="features">Features</option><option value="story">Your story</option></select>
+          <select id="liFilter" style="width:auto"><option value="todo">To do</option><option value="accepted">Accepted, not messaged</option><option value="all">All</option></select></div></div>
+      <p class="muted" style="margin:8px 0 0">Open the shop, send the note, tick it off. LinkedIn bans accounts that send by bot, so this one stays one click each.</p>
+    </div>
+    <div id="liList"></div>
+  </section>
+
+  <!-- INSTAGRAM -->
+  <section id="instagram" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="seg" id="igKind"><button data-k="shops" class="on">Shops</button><button data-k="reviewers">Food reviewers</button></div>
+        <div class="row"><span class="muted" id="igToday"></span>
+          <select id="igFilter" style="width:auto"><option value="todo">To do</option><option value="followup">Sent, no reply yet</option><option value="replied">Replied</option><option value="all">All</option></select></div>
+      </div>
+      <p class="muted" id="igHelp" style="margin:10px 0 0"></p>
+      <div id="igAdd" class="hidden" style="margin-top:12px">
+        <label class="f"><span>Add reviewers: paste Instagram handles or links, one per line</span><textarea id="igPaste" style="min-height:90px" placeholder="@londonfoodie&#10;https://instagram.com/cafehunter"></textarea></label>
+        <button class="btn" id="igAddBtn" style="background:#c13584;color:#fff">Add to list</button>
+      </div>
+    </div>
+    <div id="igList"></div>
+  </section>
+
+  <!-- CALL LIST -->
+  <section id="calls" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Call list <span class="muted" id="callCount"></span></h2>
+        <div class="row"><span class="pill st-due" id="callToday"></span>
+          <button class="btn ghost sm" id="callScriptBtn">Call script</button>
+          <a class="btn sm" href="/api/calls.csv" download="call-list.csv">Download CSV</a></div></div>
+      <p class="muted" style="margin:8px 0 10px" id="callPitch"></p>
+      <div class="row">
+        <select id="cBorough" style="width:auto"></select>
+        <select id="cCat" style="width:auto"></select>
+        <select id="cOutcome" style="width:auto"></select>
+      </div>
+      <p class="muted" style="margin:10px 0 0;font-size:13px" id="callExcl"></p>
+    </div>
+    <div id="callList"></div>
+  </section>
+
+  <!-- EMAILS -->
+  <section id="emails" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Email templates</h2>
+        <select id="tplPick" style="width:auto"></select></div>
+      <p class="muted" style="margin-top:0">Fill-ins: {{Greeting}} {{ShopName}} {{ShopType}} {{Area}} {{BookingLink}} {{SignupLink}} {{SenderName}} {{Website}}. Line 1 is the subject. Follow-ups are sent in the same thread.</p>
+      <textarea id="tplText" spellcheck="true"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" id="tplSave">Save</button><button class="btn ghost" id="tplPreview">Preview with a real shop</button></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="hidden">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Email account</h2>
+        <p class="muted" style="margin-top:0">Your own mailbox. For Gmail / Google Workspace, turn on 2-step verification, then make an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> and paste it below. For IONOS and most other mailboxes, it's your normal email password.</p>
+        <label class="f"><span>Your name (shown as sender)</span><input type="text" id="senderName"></label>
+        <label class="f"><span>Send from (email)</span><input type="email" id="fromEmail"></label>
+        <label class="f"><span>Login (usually the same email)</span><input type="email" id="smtpUser"></label>
+        <label class="f"><span>Email password (or Gmail app password)</span><input type="password" id="smtpPass" placeholder="leave blank to keep the saved one" autocomplete="new-password"></label>
+        <div class="grid g2"><label class="f"><span>Mail server</span><input type="text" id="smtpHost"></label><label class="f"><span>Port</span><input type="number" id="smtpPort"></label></div>
+        <div class="row"><button class="btn" id="smtpSave">Save</button><button class="btn ghost" id="smtpTest">Test connection</button><button class="btn ghost" id="smtpTestEmail">Email me a test</button></div>
+      </div>
+      <div class="card">
+        <h2>Sending</h2>
+        <label class="f"><span>Leads list</span><select id="leadsFile"></select></label>
+        <div class="grid g2">
+          <label class="f"><span>Start sending at (London)</span><input type="number" id="startHour" min="0" max="23"></label>
+          <label class="f"><span>Stop sending at</span><input type="number" id="endHour" min="1" max="24"></label>
+        </div>
+        <label class="f row" style="gap:8px"><input type="checkbox" id="weekdaysOnly"> Weekdays only</label>
+        <div class="grid g2">
+          <label class="f"><span>Emails per day (max)</span><input type="number" id="dailyLimit" min="1" max="60"></label>
+          <label class="f"><span>LinkedIn requests per day</span><input type="number" id="liLimit" min="1" max="100"></label>
+          <label class="f"><span>Instagram DMs per day</span><input type="number" id="igLimit" min="1" max="100"></label>
+          <label class="f"><span>Instagram shops list</span><select id="igLeadsFile"></select></label>
+          <label class="f"><span>Gap between emails (min seconds)</span><input type="number" id="minDelay" min="30"></label>
+          <label class="f"><span>Gap between emails (max seconds)</span><input type="number" id="maxDelay" min="30"></label>
+        </div>
+        <p class="muted">New mailboxes should stay around 20–30 a day so emails land in inboxes, not spam.</p>
+        <button class="btn" id="sendSave">Save</button>
+      </div>
+      <div class="card">
+        <h2>Background</h2>
+        <p class="muted" style="margin-top:0">The bot runs quietly in the background and starts by itself when you log in to Windows, so there's no window to keep open. Your computer needs to be on and awake for emails to send. Use the <b>Outreach Bot</b> icon on your desktop to open this page any time.</p>
+        <button class="btn coral" id="shutdown">Stop the bot</button>
+        <span class="muted" style="margin-left:8px">Starts again next time you log in, or open the desktop icon.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const NOT_RUNNING = location.protocol === "file:"
+  ? "This page was opened as a file. Double-click 'Start Outreach Bot' in the outreach-bot folder instead, it opens the right address (http://localhost:4747)."
+  : "The bot isn't running. Double-click the Outreach Bot icon on your desktop to start it.";
+async function api(path, body) {
+  if (location.protocol === "file:") throw new Error(NOT_RUNNING);
+  let r;
+  try { r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Outreach-Dashboard": "1" }, body: JSON.stringify(body) }); }
+  catch { document.getElementById("downBanner").textContent = NOT_RUNNING; document.getElementById("downBanner").classList.remove("hidden"); throw new Error(NOT_RUNNING); }
+  document.getElementById("downBanner").classList.add("hidden");
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 3200); }
+const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+function openSheet(html) { $("#sheet").innerHTML = html; $("#sheetBg").classList.add("open"); }
+function closeSheet() { $("#sheetBg").classList.remove("open"); }
+$("#sheetBg").onclick = (e) => { if (e.target.id === "sheetBg") closeSheet(); };
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
+const when = (iso) => { if (!iso) return ""; const d = new Date(iso); const today = d.toDateString() === new Date().toDateString(); return today ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+const STATUS = { due: "Due now", waiting: "Waiting", finished: "Sequence done", stopped: "Stopped", "do-not-contact": "Do not contact", "no-consent": "Needs consent", "emailed-before": "Emailed before" };
+
+// ---------- tabs ----------
+let tab = "overview";
+$("#tabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.tab; document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b)); document.querySelectorAll("section").forEach((s) => s.classList.toggle("hidden", s.id !== tab)); load(); };
+function load() { ({ overview: loadOverview, leads: loadLeads, linkedin: loadLinkedin, instagram: loadInstagram, calls: loadCalls, emails: loadTemplates, settings: loadSettings })[tab](); }
+
+// ---------- call list ----------
+let CALLS = null;
+const OC_CLASS = { "not-called": "st-finished", "no-answer": "st-emailed-before", callback: "st-waiting", interested: "st-stopped", "not-interested": "st-do-not-contact", "wrong-number": "st-do-not-contact" };
+const loadCalls = run(async () => { CALLS = await api("/api/calls"); fillCallFilters(); renderCalls(); });
+function fillCallFilters() {
+  const keep = (id, first, vals) => { const el = $(id), cur = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); el.value = cur; };
+  const uniq = (k) => [...new Set(CALLS.rows.map((r) => r[k]))].sort().map((v) => [v, v]);
+  keep("#cBorough", "All boroughs", uniq("borough"));
+  keep("#cCat", "All categories", uniq("category"));
+  keep("#cOutcome", "Any outcome", Object.entries(CALLS.outcomes));
+}
+function renderCalls() {
+  const c = CALLS.counts, b = $("#cBorough").value, cat = $("#cCat").value, oc = $("#cOutcome").value;
+  const rows = CALLS.rows.filter((r) => (!b || r.borough === b) && (!cat || r.category === cat) && (!oc || r.outcome === oc));
+  $("#callCount").textContent = `${rows.length} of ${CALLS.rows.length}`;
+  $("#callToday").textContent = `${CALLS.callsToday} called today`;
+  $("#callPitch").textContent = "Pitch: " + CALLS.pitch;
+  $("#callExcl").textContent = `From ${c.total} leads. Left out: ${c.notSouthWest} outside the five boroughs, ${c.noPhone} with no phone, ${c.chain} chains, ${c.rivalApp} with a rival app, ${c.doNotContact} do-not-contact, ${c.alreadyEmailed} already emailed, ${c.duplicatePhone} duplicate phone.`;
+  let street = "", html = "";
+  for (const r of rows) {
+    const head = `${r.category} · ${r.borough} · ${r.street}`;
+    if (head !== street) { street = head; html += `<h3 class="muted" style="font-size:13px;margin:16px 4px 6px">${esc(head)}</h3>`; }
+    const site = r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">website</a>` : "no website";
+    html += `<div class="li-card ${r.outcome === "not-called" ? "" : "done"}" data-id="${esc(r.id)}">
+      <header><span><b>${esc(r.name)}</b> <span class="pill ${OC_CLASS[r.outcome]}">${esc(CALLS.outcomes[r.outcome])}${r.outcome === "callback" && r.callbackDate ? " " + esc(r.callbackDate) : ""}</span></span>
+        <a class="btn sm" href="tel:${esc(r.tel)}">Call ${esc(r.phone)}</a></header>
+      <div class="muted" style="font-size:13px">${esc(r.address)} · ${esc(r.borough)}<br>Google ${esc(r.rating || "?")}★ (${r.reviews} reviews) · ${site} · Existing loyalty: ${esc(r.existingLoyalty)}</div>
+      <div class="checks">${Object.entries(CALLS.outcomes).map(([k, l]) => `<span class="check ${r.outcome === k ? "on" : ""}" data-oc="${k}" role="button" tabindex="0">${esc(l)}</span>`).join("")}
+        <input type="date" class="cb" value="${esc(r.callbackDate)}" style="width:auto;padding:3px 8px" title="Call back date"></div>
+      <textarea class="cn" placeholder="Notes" style="min-height:44px;margin-top:8px;font:inherit">${esc(r.notes)}</textarea>
+    </div>`;
+  }
+  $("#callList").innerHTML = html || `<div class="card muted">No shops match these filters.</div>`;
+}
+["#cBorough", "#cCat", "#cOutcome"].forEach((s) => ($(s).onchange = () => renderCalls()));
+$("#callScriptBtn").onclick = () => openSheet(`<h3>Call script</h3><pre class="msg">${esc(CALLS.script)}</pre><div class="row"><button class="btn ghost sm" onclick="closeSheet()">Close</button></div>`);
+$("#callList").addEventListener("click", run(async (e) => {
+  const o = e.target.closest("[data-oc]"); if (!o) return;
+  const card = o.closest("[data-id]"), id = card.dataset.id, outcome = o.dataset.oc;
+  const callbackDate = card.querySelector(".cb").value;
+  if (outcome === "callback" && !callbackDate) { card.querySelector(".cb").focus(); throw new Error("Pick a call-back date first, then press Call back"); }
+  const r = await api("/api/calls/outcome", { id, outcome, callbackDate, notes: card.querySelector(".cn").value });
+  toast(r.dnc ? "Saved. Added to do-not-contact" : r.noEmailOnFile ? "Saved. No email on file, so nothing added to do-not-contact" : "Saved");
+  CALLS = await api("/api/calls"); renderCalls();
+}));
+$("#callList").addEventListener("change", run(async (e) => {
+  const card = e.target.closest("[data-id]"); if (!card) return;
+  if (e.target.classList.contains("cn")) await api("/api/calls/notes", { id: card.dataset.id, notes: e.target.value });
+  else if (e.target.classList.contains("cb")) {
+    const row = CALLS.rows.find((r) => r.id === card.dataset.id);
+    if (row.outcome === "callback" && e.target.value) await api("/api/calls/outcome", { id: row.id, outcome: "callback", callbackDate: e.target.value, notes: card.querySelector(".cn").value });
+    else return;
+  } else return;
+  const y = scrollY; CALLS = await api("/api/calls"); const a = document.activeElement; renderCalls(); scrollTo(0, y); toast("Saved");
+}));
+
+// ---------- overview ----------
+let O = null;
+const loadOverview = run(async () => {
+  O = await api("/api/overview");
+  const a = O.auto;
+  $("#autoSwitch").classList.toggle("on", a.on);
+  $("#autoDot").className = "dot " + (a.active ? "live" : a.on ? "wait" : "");
+  $("#autoTitle").textContent = a.active ? (a.sending ? "Sending now…" : "Auto-send is running") : a.on ? "Auto-send is on, paused" : "Auto-send is off";
+  $("#autoSub").textContent = a.active ? (a.nextSendAt ? `Next email around ${when(a.nextSendAt)}` : O.stats.due ? "Next email within a minute" : "Nobody is due right now, it will pick up follow-ups as they fall due") : !a.on ? "Flip the switch to start emailing shops automatically" : (a.reason || "");
+  $("#sToday").textContent = `${O.limits.sentToday}/${O.limits.daily}`;
+  $("#sDue").textContent = O.stats.due;
+  $("#sBooked").textContent = O.stats.booked;
+  $("#sReply").textContent = O.stats.replyRate + "%";
+  const w = [];
+  if (!O.smtp.ready) w.push(`<div class="warn">Your email account isn't set up yet, so nothing can send. <a href="#" data-go="settings">Set it up in Settings</a>.</div>`);
+  if (O.leadsError) w.push(`<div class="warn">${esc(O.leadsError)}</div>`);
+  for (const t of O.templateIssues) w.push(`<div class="warn">${esc(t)}</div>`);
+  if (a.lastError) w.push(`<div class="warn">Last send failed: ${esc(a.lastError)}</div>`);
+  if (O.smtp.ready && !O.stats.due && O.stats.byStatus.waiting === undefined) w.push(`<div class="note">Everyone on this list has been emailed or excluded. Add more leads (Settings → Leads list).</div>`);
+  $("#warnings").innerHTML = w.join("");
+  const max = Math.max(1, ...O.stats.bySteps.map((s) => s.count));
+  const li = O.stats.linkedin;
+  $("#funnel").innerHTML = O.stats.bySteps.map((s) => bar(s.label, s.count, max, "var(--indigo)")).join("") +
+    bar("Replied / stopped", O.stats.replied, max, "var(--sage)") +
+    bar("LinkedIn requests", li.requested, max, "#0a66c2") + bar("LinkedIn accepted", li.accepted, max, "#0a66c2") +
+    bar("Instagram DMs", O.stats.instagram.sent, max, "#c13584") + bar("Instagram replies", O.stats.instagram.replied, max, "#c13584");
+  $("#nextUp").innerHTML = O.nextUp.length ? O.nextUp.map((n) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(n.shop)}</b><span class="muted"> · ${esc(n.step)}</span></span><button class="btn ghost sm" data-preview="${esc(n.email)}">Preview</button></div>`).join("") : `<p class="muted">Nobody is due right now.</p>`;
+  $("#log").innerHTML = O.log.length ? O.log.map((l) => `<li><span class="ev ${esc(l.type)}"></span><time>${when(l.at)}</time><span>${esc(l.text)}</span></li>`).join("") : `<li class="muted">Nothing yet. Activity shows here once emails start going out.</li>`;
+});
+const bar = (label, n, max, color) => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(label)}</span><b>${n}</b></div><div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.round((n / max) * 100)}%;background:${color};border-radius:4px"></div></div></div>`;
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); document.querySelector(`#tabs [data-tab=${g.dataset.go}]`).click(); } });
+
+$("#autoSwitch").onclick = run(async () => {
+  const on = !O.auto.on;
+  if (on && !confirmOn) return askAutoOn();
+  await api("/api/settings", { autoSend: on }); toast(on ? "Auto-send on" : "Auto-send off"); confirmOn = false; loadOverview();
+});
+let confirmOn = false;
+function askAutoOn() {
+  const s = O.settings;
+  openSheet(`<h3>Turn on auto-send?</h3><p class="muted">The bot will email up to <b>${O.limits.daily}</b> shops a day from <b>${esc(O.smtp.fromEmail)}</b>, between ${s.startHour}:00 and ${s.endHour}:00 London time${s.weekdaysOnly ? " on weekdays" : ""}, a few minutes apart. Follow-ups go out automatically 3 and 7 days later.</p>
+  <p class="muted">It runs in the background while your computer is on and awake. When someone replies, mark them on the Leads tab so they get no more emails.</p>
+  <div class="row"><button class="btn sage" id="yesAuto">Turn on</button><button class="btn ghost" onclick="closeSheet()">Cancel</button></div>`);
+  $("#yesAuto").onclick = () => { confirmOn = true; closeSheet(); $("#autoSwitch").click(); };
+}
+$("#sendNext").onclick = run(async () => {
+  $("#sendNext").disabled = true;
+  try { const r = await api("/api/send-next", {}); toast(r.sent ? `Sent ${r.step} to ${r.to}` : `Nothing sent: ${r.skipped}`); } finally { $("#sendNext").disabled = false; loadOverview(); }
+});
+
+// ---------- preview + stop sheets ----------
+document.addEventListener("click", run(async (e) => {
+  const p = e.target.closest("[data-preview]");
+  if (p) {
+    const q = new URLSearchParams({ email: p.dataset.preview }); if (p.dataset.step) q.set("step", p.dataset.step);
+    const m = await api("/api/preview?" + q);
+    openSheet(`<h3>${esc(m.step)}</h3><p class="muted" style="margin:0 0 10px">To ${esc(m.to)}</p>${m.problems.length ? `<div class="warn">${esc(m.problems.join("; "))}</div>` : ""}
+      <p><b>${esc(m.subject)}</b></p><pre class="msg">${esc(m.text)}</pre>
+      <div class="row">${[0, 1, 2].map((i) => `<button class="btn ${i === m.stepIndex ? "" : "ghost"} sm" data-preview="${esc(m.to)}" data-step="${i}">Email ${i + 1}</button>`).join("")}<button class="btn ghost sm" onclick="closeSheet()">Close</button></div>`);
+  }
+  const s = e.target.closest("[data-stop]");
+  if (s) {
+    openSheet(`<h3>${esc(s.dataset.shop)} replied?</h3><p class="muted">They won't get any more emails.</p><div class="reasons">
+      <button data-reason="Booked a call"><b>📅 Booked a call</b><span class="muted">Brilliant</span></button>
+      <button data-reason="Signed up"><b>🎉 Signed up</b><span class="muted">Already on board</span></button>
+      <button data-reason="Replied, interested"><b>💬 Replied, interested</b><span class="muted">Carry on by hand</span></button>
+      <button data-reason="Said no"><b>✋ Said no</b><span class="muted">Adds to do-not-contact</span></button></div>
+      <button class="btn ghost" onclick="closeSheet()">Cancel</button>`);
+    $("#sheet").querySelectorAll("[data-reason]").forEach((b) => (b.onclick = run(async () => { await api("/api/stop", { email: s.dataset.stop, reason: b.dataset.reason }); closeSheet(); toast(`${s.dataset.shop}: ${b.dataset.reason}`); load(); })));
+  }
+  const r = e.target.closest("[data-resume]");
+  if (r) { await api("/api/resume", { email: r.dataset.resume }); toast("Back in the sequence"); load(); }
+}));
+
+// ---------- leads ----------
+let L = null, filter = "all";
+const loadLeads = run(async () => {
+  L = await api("/api/leads");
+  const ov = O || (await api("/api/overview"));
+  $("#leadsFileName").textContent = "· " + ov.settings.leadsFile.split("/").pop();
+  const counts = { all: L.rows.length };
+  for (const r of L.rows) counts[r.status] = (counts[r.status] || 0) + 1;
+  $("#filters").innerHTML = ["all", "due", "waiting", "stopped", "finished", "emailed-before", "do-not-contact", "no-consent"].filter((k) => counts[k])
+    .map((k) => `<button class="chip ${filter === k ? "on" : ""}" data-f="${k}">${k === "all" ? "All" : STATUS[k]} ${counts[k]}</button>`).join("");
+  drawLeads();
+});
+$("#filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; loadLeads(); } };
+$("#search").oninput = () => drawLeads();
+function drawLeads() {
+  const q = $("#search").value.toLowerCase();
+  const rows = L.rows.filter((r) => (filter === "all" || r.status === filter) && (!q || (r.shop + r.email).toLowerCase().includes(q)));
+  $("#leadRows").innerHTML = rows.map((r) => {
+    const last = r.stepsSent.at(-1);
+    const extra = r.stopped ? r.stopped.reason : r.nextDueAt ? `next ${when(r.nextDueAt)}` : last ? `last ${when(last.sentAt)}` : "";
+    const actions = r.status === "stopped" ? `<button class="btn ghost sm" data-resume="${esc(r.email)}">Undo</button>`
+      : ["due", "waiting", "finished"].includes(r.status) ? `<button class="btn ghost sm" data-preview="${esc(r.email)}">Preview</button> <button class="btn sage sm" data-stop="${esc(r.email)}" data-shop="${esc(r.shop)}">Replied</button>` : "";
+    return `<tr><td><b>${esc(r.shop)}</b><span class="sub">${esc(r.email)} · ${esc(r.shopType)}, ${esc(r.area)}</span></td>
+      <td><div class="steps">${[0, 1, 2].map((i) => `<i class="${i < r.stepsSent.length ? "done" : ""}"></i>`).join("")}</div></td>
+      <td><span class="pill st-${r.status}">${STATUS[r.status]}</span><span class="sub">${esc(extra)}</span></td><td style="text-align:right;white-space:nowrap">${actions}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="muted">No leads here.</td></tr>`;
+}
+
+// ---------- linkedin ----------
+let LI = null;
+const loadLinkedin = run(async () => {
+  LI = await api("/api/linkedin");
+  $("#liAngle").value = LI.angle;
+  const state = (await api("/api/leads")).rows;
+  const today = state.filter((r) => r.linkedin.requested && new Date(r.linkedin.requested).toDateString() === new Date().toDateString()).length;
+  $("#liToday").textContent = `${today}/${LI.dailyLimit} today`;
+  drawLinkedin();
+});
+$("#liAngle").onchange = run(async () => { await api("/api/settings", { linkedinAngle: $("#liAngle").value }); loadLinkedin(); });
+$("#liFilter").onchange = () => drawLinkedin();
+function drawLinkedin() {
+  const f = $("#liFilter").value;
+  const rows = LI.rows.filter((r) => f === "all" || (f === "todo" ? !r.linkedin.requested : r.linkedin.accepted && !r.linkedin.messaged));
+  $("#liList").innerHTML = rows.map((r, i) => {
+    const s = r.linkedin; const done = f === "all" && s.messaged;
+    const over = r.connect.length > 300;
+    return `<div class="li-card ${done ? "done" : ""}"><header><span><b>${esc(r.shop)}</b> <span class="muted">${esc(r.shopType)} · ${esc(r.area)}</span></span><a class="btn sm" style="background:#0a66c2;color:#fff" href="${esc(r.search)}" target="_blank" rel="noopener">${s.url ? "Open profile" : "Find on LinkedIn"} ↗</a></header>
+      <div class="muted" style="font-size:13px">Connection note · <span style="${over ? "color:var(--coral);font-weight:600" : ""}">${r.connect.length}/300</span></div>
+      <pre class="msg">${esc(r.connect)}</pre><button class="btn ghost sm" data-copy="c" data-i="${i}">Copy note</button>
+      ${s.accepted ? `<div class="muted" style="font-size:13px;margin-top:10px">Message after they accept</div><pre class="msg">${esc(r.message)}</pre><button class="btn ghost sm" data-copy="m" data-i="${i}">Copy message</button>` : ""}
+      <div class="checks">${["requested", "accepted", "messaged"].map((k) => `<button class="check ${s[k] ? "on" : ""}" data-mark="${k}" data-i="${i}">${s[k] ? "✓ " : ""}${{ requested: "Request sent", accepted: "Accepted", messaged: "Message sent" }[k]}</button>`).join("")}</div></div>`;
+  }).join("") || `<div class="card muted">Nothing here. ${f === "todo" ? "Every shop has had a request." : ""}</div>`;
+  $("#liList").querySelectorAll("[data-copy]").forEach((b) => (b.onclick = run(async () => { const r = rows[b.dataset.i]; await navigator.clipboard.writeText(b.dataset.copy === "c" ? r.connect : r.message); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = b.dataset.copy === "c" ? "Copy note" : "Copy message"), 1400); })));
+  $("#liList").querySelectorAll("[data-mark]").forEach((b) => (b.onclick = run(async () => { const r = rows[b.dataset.i]; const k = b.dataset.mark; await api("/api/linkedin/mark", { email: r.email, shop: r.shop, field: k, value: !r.linkedin[k] }); r.linkedin[k] = r.linkedin[k] ? null : new Date().toISOString(); loadLinkedin(); })));
+}
+
+// ---------- instagram ----------
+let IG = null, igKind = "shops";
+const IG_HELP = {
+  shops: "Follow them and like a couple of posts first, then send the DM. No links in the first message. <span class='flag ok'>Ltd company</span> = fine to DM. <span class='flag check'>Check first</span> = may be a sole trader, who needs consent under UK rules: check Companies House, or call or visit instead.",
+  reviewers: "Only DM reviewers whose bio says they're open to collabs or PR. Add a few words about a post you liked: it goes into the DM, and personal DMs get far more replies.",
+};
+const loadInstagram = run(async () => {
+  IG = await api("/api/instagram?kind=" + igKind);
+  $("#igToday").textContent = IG.sentToday + "/" + IG.dailyLimit + " today";
+  $("#igHelp").innerHTML = IG_HELP[igKind];
+  $("#igAdd").classList.toggle("hidden", igKind !== "reviewers");
+  drawInstagram();
+});
+$("#igKind").onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b) return; igKind = b.dataset.k; $("#igKind").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); loadInstagram(); };
+$("#igFilter").onchange = () => drawInstagram();
+$("#igAddBtn").onclick = run(async () => {
+  const items = $("#igPaste").value.split(/\n+/).map((h) => h.trim()).filter(Boolean).map((handle) => ({ handle }));
+  if (!items.length) throw new Error("Paste at least one handle");
+  const r = await api("/api/reviewers", { items });
+  $("#igPaste").value = ""; toast("Added " + r.added + " (" + r.total + " reviewers in total)"); loadInstagram();
+});
+function drawInstagram() {
+  const f = $("#igFilter").value;
+  const rows = IG.rows.filter((r) => {
+    const s = r.status;
+    if (s.no && f !== "all") return false;
+    return f === "all" || (f === "todo" ? !s.sent : f === "followup" ? s.sent && !s.replied : s.replied);
+  });
+  if (igKind === "shops") rows.sort((a, b) => b.company - a.company);
+  const LABEL = { sent: "DM sent", followedUp: "Followed up", replied: "Replied", no: "Said no" };
+  $("#igList").innerHTML = rows.map((r, i) => {
+    const s = r.status;
+    const title = igKind === "shops"
+      ? `<b>${esc(r.shop)}</b> <span class="muted">@${esc(r.handle)} · ${esc(r.shopType)}, ${esc(r.area)}</span> <span class="flag ${r.company ? "ok" : "check"}">${r.company ? "Ltd company" : "Check first"}</span>`
+      : `<b>@${esc(r.handle)}</b> ${r.name ? `<span class="muted">${esc(r.name)}</span>` : ""}`;
+    const step = s.replied ? ["interested", "Message once they reply"] : s.sent ? ["followup", "Follow-up (if no reply after 3–4 days)"] : ["opener", "First DM"];
+    const reviewerBits = igKind === "reviewers"
+      ? `<div class="liked"><input type="text" placeholder="Name (optional)" value="${esc(r.name)}" data-name="${i}" style="max-width:170px"><input type="text" placeholder="A post you liked, e.g. 'your Peckham bakery crawl'" value="${esc(r.liked)}" data-liked="${i}"><button class="btn ghost sm" data-remove="${i}">Remove</button></div>`
+      : "";
+    return `<div class="li-card ig ${s.no ? "done" : ""}"><header><span>${title}</span><a class="btn sm ig-btn" href="https://www.instagram.com/${encodeURIComponent(r.handle)}/" target="_blank" rel="noopener">Open on Instagram ↗</a></header>
+      ${reviewerBits}
+      <div class="muted" style="font-size:13px">${step[1]}</div><pre class="msg">${esc(r[step[0]])}</pre><button class="btn ghost sm" data-igcopy="${step[0]}" data-i="${i}">Copy</button>
+      <div class="checks">${Object.keys(LABEL).map((k) => `<button class="check ${k === "no" ? "no" : ""} ${s[k] ? "on" : ""}" data-igmark="${k}" data-i="${i}">${s[k] ? "✓ " : ""}${LABEL[k]}</button>`).join("")}</div></div>`;
+  }).join("") || `<div class="card muted">${igKind === "reviewers" && !IG.rows.length ? "No reviewers yet. Paste some Instagram handles above." : "Nothing here."}</div>`;
+  const L = $("#igList");
+  L.querySelectorAll("[data-igcopy]").forEach((b) => (b.onclick = run(async () => { await navigator.clipboard.writeText(rows[b.dataset.i][b.dataset.igcopy]); b.textContent = "Copied ✓"; setTimeout(() => (b.textContent = "Copy"), 1400); })));
+  L.querySelectorAll("[data-igmark]").forEach((b) => (b.onclick = run(async () => { const r = rows[b.dataset.i]; const k = b.dataset.igmark; await api("/api/instagram/mark", { handle: r.handle, field: k, value: !r.status[k] }); loadInstagram(); })));
+  L.querySelectorAll("[data-liked],[data-name]").forEach((inp) => (inp.onchange = run(async () => { const isLiked = inp.dataset.liked !== undefined; const r = rows[isLiked ? inp.dataset.liked : inp.dataset.name]; await api("/api/reviewers", { handle: r.handle, [isLiked ? "liked" : "name"]: inp.value }); toast("Saved"); loadInstagram(); })));
+  L.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = run(async () => { await api("/api/reviewers/remove", { handle: rows[b.dataset.remove].handle }); toast("Removed"); loadInstagram(); })));
+}
+
+// ---------- templates ----------
+let T = null;
+const TPL_NAMES = { "email-1-pain.txt": "Email 1 · pain points", "email-2-features.txt": "Email 2 · features", "email-3-story.txt": "Email 3 · your story", "linkedin.json": "LinkedIn messages", "instagram.json": "Instagram DMs" };
+const loadTemplates = run(async () => {
+  T = await api("/api/templates");
+  const cur = $("#tplPick").value || "email-1-pain.txt";
+  $("#tplPick").innerHTML = Object.keys(TPL_NAMES).map((f) => `<option value="${f}">${TPL_NAMES[f]}</option>`).join("");
+  $("#tplPick").value = cur; showTpl();
+});
+function showTpl() { const f = $("#tplPick").value; $("#tplText").value = f === "linkedin.json" ? T.linkedin : f === "instagram.json" ? T.instagram : T.files[f]; $("#tplPreview").classList.toggle("hidden", f.endsWith(".json")); }
+$("#tplPick").onchange = showTpl;
+$("#tplSave").onclick = run(async () => { await api("/api/templates", { file: $("#tplPick").value, content: $("#tplText").value }); toast("Saved"); T = await api("/api/templates"); });
+$("#tplPreview").onclick = run(async () => {
+  const leads = (await api("/api/leads")).rows.filter((r) => !["do-not-contact", "no-consent"].includes(r.status));
+  if (!leads.length) throw new Error("No leads to preview with");
+  const b = document.createElement("button"); b.dataset.preview = leads[0].email; b.dataset.step = Object.keys(TPL_NAMES).indexOf($("#tplPick").value);
+  document.body.appendChild(b); b.click(); b.remove();
+});
+
+// ---------- settings ----------
+const loadSettings = run(async () => {
+  const o = await api("/api/overview"); O = o;
+  const files = (await api("/api/lead-files")).files;
+  $("#senderName").value = o.smtp.senderName; $("#fromEmail").value = o.smtp.fromEmail; $("#smtpUser").value = o.smtp.user;
+  $("#smtpHost").value = o.smtp.host || "smtp.gmail.com"; $("#smtpPort").value = o.smtp.port || 465;
+  $("#smtpPass").placeholder = o.smtp.hasPass ? "saved, leave blank to keep it" : "your email password";
+  $("#leadsFile").innerHTML = files.map((f) => `<option ${f === o.settings.leadsFile ? "selected" : ""}>${esc(f)}</option>`).join("");
+  $("#startHour").value = o.settings.startHour; $("#endHour").value = o.settings.endHour; $("#weekdaysOnly").checked = o.settings.weekdaysOnly;
+  $("#dailyLimit").value = o.limits.daily; $("#minDelay").value = o.limits.minDelay; $("#maxDelay").value = o.limits.maxDelay; $("#liLimit").value = o.settings.linkedinDailyLimit; $("#igLimit").value = o.settings.instagramDailyLimit;
+  $("#igLeadsFile").innerHTML = files.map((f) => `<option ${f === o.settings.instagramLeadsFile ? "selected" : ""}>${esc(f)}</option>`).join("");
+});
+$("#smtpSave").onclick = run(async () => {
+  const r = await api("/api/smtp", { senderName: $("#senderName").value, fromEmail: $("#fromEmail").value, user: $("#smtpUser").value, pass: $("#smtpPass").value, host: $("#smtpHost").value, port: $("#smtpPort").value });
+  $("#smtpPass").value = ""; toast(r.ready ? "Saved. Try 'Test connection' next." : "Saved, but some details are still missing"); loadSettings();
+});
+$("#smtpTest").onclick = run(async () => { toast("Connecting…"); const r = await api("/api/test-smtp", {}); toast(r.message); });
+$("#smtpTestEmail").onclick = run(async () => { toast("Sending…"); const r = await api("/api/test-email", {}); toast(r.message); });
+$("#shutdown").onclick = () => {
+  openSheet(`<h3>Stop the bot?</h3><p class="muted">No emails will send until it starts again (next login, or the desktop icon).</p>
+  <div class="row"><button class="btn coral" id="yesStop">Stop</button><button class="btn ghost" onclick="closeSheet()">Cancel</button></div>`);
+  $("#yesStop").onclick = run(async () => { await api("/api/shutdown", {}); closeSheet(); toast("Bot stopped"); });
+};
+$("#sendSave").onclick = run(async () => {
+  await api("/api/settings", { leadsFile: $("#leadsFile").value, startHour: $("#startHour").value, endHour: $("#endHour").value, weekdaysOnly: $("#weekdaysOnly").checked, dailyLimit: $("#dailyLimit").value, minDelay: $("#minDelay").value, maxDelay: $("#maxDelay").value, linkedinDailyLimit: $("#liLimit").value, instagramDailyLimit: $("#igLimit").value, instagramLeadsFile: $("#igLeadsFile").value });
+  toast("Saved"); loadSettings();
+});
+
+load();
+setInterval(() => { if (tab === "overview" && !$("#sheetBg").classList.contains("open")) loadOverview(); }, 15000);
+</script>
+</body>
+</html>
