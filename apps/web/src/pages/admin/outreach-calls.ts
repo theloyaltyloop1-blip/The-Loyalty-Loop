@@ -27,8 +27,8 @@ Would it be worth ten minutes this week? I can pop in, or send you the free sign
 IF THEY ASK "WHAT IS IT?"
 It replaces the paper stamp card. A customer scans a code with their phone, gets a stamp, and you can see who comes back. Free to start, nothing to buy.
 
-IF THEY ALREADY HAVE A LOYALTY CARD OR APP
-That's fine. Do you find regulars actually use it? We're free and there's no hardware, so some shops just try it alongside.
+IF THEY ALREADY HAVE A LOYALTY CARD OR APP (for example Burdi, Brick Rewards or RWRD)
+That's fine, thanks for telling me. Do you find regulars actually use it? We're free and there's no hardware, so some shops just try ours alongside for a month. Don't knock the other app and don't push. If they're happy with it, thank them and press Not interested. If they'd still try ours, press Interested. Either way, write "uses Burdi" (or the app's name) in the notes box so you can find them later.
 
 IF "NOT INTERESTED" OR "STOP CALLING"
 No problem at all, thanks for your time. (Press Not interested: if we have their email they are added to do-not-contact and never contacted again.)
