@@ -346,6 +346,7 @@ textarea.ag-or-input { height: auto; padding: 10px 14px; line-height: 20px; widt
 .ag-or-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .ag-or-card header small, .ag-or-card > small { font-size: 13px; color: var(--ag-text-2); }
 .ag-or-card > .ag-btn { justify-self: start; }
+.ag-or-card.is-call { border-left: 3px solid var(--ag-peach); }
 .ag-or-card.is-linkedin { border-left: 3px solid #5AA2F0; }
 .ag-or-card.is-instagram { border-left: 3px solid var(--ag-rose); }
 .ag-or-card.is-done { opacity: .55; }

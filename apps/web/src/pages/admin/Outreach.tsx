@@ -9,6 +9,7 @@ import {
   STEPS, hasOptOutLine, igHandle, instagramTexts, linkedinSearch, linkedinTexts, problems, render, templateError,
   type BoardRow, type Status,
 } from '@/lib/outreach-core'
+import { CallsTab } from '@/pages/admin/OutreachCalls'
 import {
   TEMPLATE_NAMES, addLog, autoStatus, board, igShops, invokeOutreach, linksOf, loadOutreach, stats, templateIssues,
   type OutreachData, type Settings,
@@ -18,10 +19,10 @@ import {
 // dashboard (marketing/outreach-bot); sending runs in the `outreach-send`
 // edge function every minute while auto-send is on, so the laptop can be off.
 
-type Sub = 'overview' | 'leads' | 'linkedin' | 'instagram' | 'emails' | 'settings'
+type Sub = 'overview' | 'leads' | 'linkedin' | 'instagram' | 'calls' | 'emails' | 'settings'
 const SUBS: { key: Sub; label: string }[] = [
   { key: 'overview', label: 'Overview' }, { key: 'leads', label: 'Leads' }, { key: 'linkedin', label: 'LinkedIn' },
-  { key: 'instagram', label: 'Instagram' }, { key: 'emails', label: 'Emails' }, { key: 'settings', label: 'Settings' },
+  { key: 'instagram', label: 'Instagram' }, { key: 'calls', label: 'Call list' }, { key: 'emails', label: 'Emails' }, { key: 'settings', label: 'Settings' },
 ]
 
 const STATUS: Record<Status, string> = {
@@ -68,7 +69,7 @@ export function Outreach() {
       {SUBS.map((s) => <button key={s.key} type="button" role="tab" aria-pressed={sub === s.key} aria-selected={sub === s.key} onClick={() => setSub(s.key)}>{s.label}</button>)}
     </div>
     {sub === 'overview' ? <OverviewTab {...ctx}/> : sub === 'leads' ? <LeadsTab {...ctx}/> : sub === 'linkedin' ? <LinkedinTab {...ctx}/>
-      : sub === 'instagram' ? <InstagramTab {...ctx}/> : sub === 'emails' ? <EmailsTab {...ctx}/> : <SettingsTab {...ctx}/>}
+      : sub === 'instagram' ? <InstagramTab {...ctx}/> : sub === 'calls' ? <CallsTab data={data}/> :sub === 'emails' ? <EmailsTab {...ctx}/> : <SettingsTab {...ctx}/>}
     <PreviewSheet data={data} preview={preview} onStep={(step) => preview && setPreview({ ...preview, step })} onClose={() => setPreview(null)}/>
     <StopSheet data={data} row={stopFor} onClose={() => setStopFor(null)} onDone={load}/>
   </div>
