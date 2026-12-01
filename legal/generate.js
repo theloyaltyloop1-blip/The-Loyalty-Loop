@@ -145,6 +145,17 @@ const { termsSections, aupSections } = require('./documents-terms.js')(ctx);
 const { privacySections, cookieSections } = require('./documents-privacy.js')(ctx);
 const { merchantSections, dpaSections } = require('./documents-merchant.js')(ctx);
 
+// Same text for the website pages (apps/web/src/lib/legal-documents.json).
+const SITE_DOCS = [
+  ['terms-of-service', 'Terms of Service', termsSections, EFFECTIVE_DATE],
+  ['privacy-notice', 'Privacy Notice', privacySections, PRIVACY_EFFECTIVE_DATE],
+  ['cookie-policy', 'Cookie Policy', cookieSections, EFFECTIVE_DATE],
+  ['merchant-agreement', 'Merchant Agreement', merchantSections, EFFECTIVE_DATE],
+  ['data-processing-addendum', 'Data Processing Addendum', dpaSections, EFFECTIVE_DATE],
+  ['acceptable-use-policy', 'Acceptable Use Policy', aupSections, EFFECTIVE_DATE],
+].map(([slug, title, sections, effective]) => ({ slug, title, effective, sections }));
+fs.writeFileSync(path.join(__dirname, '../apps/web/src/lib/legal-documents.json'), JSON.stringify(SITE_DOCS, null, 1) + '\n');
+
 (async () => {
   await buildPdf('terms-of-service.pdf', 'Terms of Service', termsSections);
   await buildPdf('privacy-notice.pdf', 'Privacy Notice', privacySections, PRIVACY_EFFECTIVE_DATE);

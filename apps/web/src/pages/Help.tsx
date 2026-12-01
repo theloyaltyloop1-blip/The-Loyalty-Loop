@@ -89,9 +89,9 @@ const ACCOUNT_ITEMS: Item[] = [
     a: (
       <>
         We use account and loyalty activity to run your rewards. If you choose Fidel card linking when available, Fidel handles card entry; we receive a card identifier, limited card details and matched purchase or refund information. We do not receive your full card number or security code, and we do not sell your data. Full detail is in our{' '}
-        <a href="/legal/privacy-notice.pdf" target="_blank" rel="noreferrer" >
+        <Link to="/legal/privacy-notice">
           Privacy Notice
-        </a>
+        </Link>
         .
       </>
     ),
