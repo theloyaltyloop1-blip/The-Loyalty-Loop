@@ -324,7 +324,8 @@ function VerificationQueue({ items, refresh }: { items: PendingVerification[]; r
       <div className="grid gap-4">{items.length ? items.map((item) => {
         const c = latestFor(item.id)
         return <article key={item.id} className="rounded-2xl bg-card p-4 sm:p-5">
-          <p className="font-bold">{item.name}</p><p className="break-all text-sm text-muted-foreground">{item.owner_email}</p>
+          <div className="flex flex-wrap items-center gap-2"><p className="font-bold">{item.name}</p>{item.human_review_requested_at && <span className="rounded-full bg-warning/20 px-3 py-1 text-xs font-bold text-warning">Owner asked for a person</span>}</div><p className="break-all text-sm text-muted-foreground">{item.owner_email}</p>
+          {item.human_review_requested_at && <p className="mt-2 rounded-xl border border-border p-3 text-sm"><span className="font-semibold">Owner's note: </span>{item.human_review_note ? <span className="whitespace-pre-wrap break-words">{item.human_review_note}</span> : <span className="text-muted-foreground">none</span>}<span className="block text-xs text-muted-foreground">Asked {new Date(item.human_review_requested_at).toLocaleString()}</span></p>}
           {c && <CheckSummary check={c} />}
           <div className="mt-3 flex flex-wrap gap-2">
             {item.verification_document_path && <button data-press-feedback onClick={() => void openDoc(item.verification_document_path)} className="rounded-xl border border-border px-4 py-2 text-sm font-bold">View document</button>}

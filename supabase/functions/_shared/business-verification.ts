@@ -137,14 +137,17 @@ const PROOF_OF_ADDRESS_DOCS: DocumentType[] = ["business_rates_bill", "business_
 const UNDATED_OK: DocumentType[] = ["certificate_of_incorporation", "vat_certificate"];
 const SOFT_FLAGS: Flag[] = ["screenshot_of_screen", "cropped", "name_mismatch", "multiple_businesses"];
 
+/** Every rejection tells the owner a person can check it (UK GDPR Article 22). */
+export const ASK_A_PERSON = " If you think we got this wrong, you can ask a person to check it.";
+
 const MESSAGES = {
-  notBusiness: "That doesn't look like a business document. Upload a company certificate, VAT certificate, or a recent business rates bill or bank letter.",
-  unreadable: "We couldn't read that document. Take a clear photo in good light with all four corners showing, then try again.",
-  tampering: "We couldn't accept that document. Upload the original document, not an edited copy.",
-  notOnRegister: "We couldn't find that company number on the Companies House register. Check the number on your document and try again.",
-  notActive: "Companies House shows this company is no longer active, so we can't verify it.",
-  tooOld: "That document is more than 12 months old. Upload one dated within the last year.",
-  duplicate: "This company or VAT number is already verified on another account. Contact support if this is your business.",
+  notBusiness: `That doesn't look like a business document. Upload a company certificate, VAT certificate, or a recent business rates bill or bank letter.${ASK_A_PERSON}`,
+  unreadable: `We couldn't read that document. Take a clear photo in good light with all four corners showing, then try again.${ASK_A_PERSON}`,
+  tampering: `We couldn't accept that document. Upload the original document, not an edited copy.${ASK_A_PERSON}`,
+  notOnRegister: `We couldn't find that company number on the Companies House register. Check the number on your document and try again.${ASK_A_PERSON}`,
+  notActive: `Companies House shows this company is no longer active, so we can't verify it.${ASK_A_PERSON}`,
+  tooOld: `That document is more than 12 months old. Upload one dated within the last year.${ASK_A_PERSON}`,
+  duplicate: `This company or VAT number is already verified on another account. Contact support if this is your business.${ASK_A_PERSON}`,
 } as const;
 
 /** Rejections the AI can never overturn. */
@@ -252,7 +255,7 @@ export interface FinalDecision {
 }
 
 const APPROVED_MESSAGE = "You're verified. Your shop is live.";
-const AI_REJECT_FALLBACK = "We couldn't confirm your business from that document. Try a different document, or contact support.";
+const AI_REJECT_FALLBACK = `We couldn't confirm your business from that document. Try a different document.${ASK_A_PERSON}`;
 
 /** Combine the rules with the AI's answer. Code-enforced rejects always win. */
 export function finalDecision(input: RulesInput, rules: RulesOutcome, ai: AiDecision | null): FinalDecision {
@@ -270,7 +273,7 @@ export function finalDecision(input: RulesInput, rules: RulesOutcome, ai: AiDeci
   if (ai.decision === "approve") {
     return { decision: "approved", decidedBy: "ai", reasons, ownerMessage: APPROVED_MESSAGE, registerChecked: rules.registerChecked, spotCheck: true };
   }
-  return { decision: "rejected", decidedBy: "ai", reasons, ownerMessage: ai.message_to_owner || AI_REJECT_FALLBACK, registerChecked: rules.registerChecked, spotCheck: false };
+  return { decision: "rejected", decidedBy: "ai", reasons, ownerMessage: ai.message_to_owner ? ai.message_to_owner.trim() + ASK_A_PERSON : AI_REJECT_FALLBACK, registerChecked: rules.registerChecked, spotCheck: false };
 }
 
 // ---------------------------------------------------------------------

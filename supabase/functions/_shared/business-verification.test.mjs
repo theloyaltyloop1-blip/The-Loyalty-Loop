@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  applyRules, finalDecision, namesMatch, normaliseCompanyNumber, normalisePostcode, normaliseVatNumber,
+  ASK_A_PERSON, applyRules, finalDecision, namesMatch, normaliseCompanyNumber, normalisePostcode, normaliseVatNumber,
   parseAiDecision, parseExtraction, postcodeDistrict,
 } from "./business-verification.ts";
 
@@ -93,7 +93,8 @@ test("the AI decides unclear cases, and its approvals are spot-checked", () => {
   assert.equal(yes.spotCheck, true);
   const no = finalDecision(i, rules, { decision: "reject", reason: "Different business", message_to_owner: "Upload a bill in your shop's name." });
   assert.equal(no.decision, "rejected");
-  assert.equal(no.ownerMessage, "Upload a bill in your shop's name.");
+  assert.equal(no.ownerMessage, "Upload a bill in your shop's name." + ASK_A_PERSON);
+  assert.match(no.ownerMessage, /ask a person/);
 });
 
 test("an injected 'approve this' cannot get past code-enforced rejects", () => {

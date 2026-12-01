@@ -27,7 +27,7 @@ Design, 2026-11-09. Status: **built on branch `business-verification`, not deplo
   - A Home banner while the shop is hidden.
   - Ships by OTA. The camera permission text still mentions QR scanning, so update `NSCameraUsageDescription` at the next native build.
 - **Tests:** `apps/api/test/integration/business-verification.test.mjs` (11 passing).
-- **Not done:** the "Ask a person" button. Rejected owners can use Help & support instead.
+- **"Ask a person" (built 2026-12-01, not applied or shipped):** migration `20261201130000_verification_human_review.sql` adds the owner RPC `request_human_verification_review` (latest check rejected or needs_review, 500-character note, 3 requests per shop per 24 hours, one per result). The request sits on the check row and shows in the admin Business listings queue with the AI summary and the owner's note; an admin decision closes it. Buttons on the website (Settings, Verification) and the Business app Verification page. Rejection messages now say a person can check. Still not done: an email to the owner when a person decides (the outcome shows on the Verification page).
 
 ## Goal
 
@@ -112,7 +112,7 @@ Owners pick their route first ("Do you have a company number or VAT number?"), s
 **Everything else goes to the AI decision (decided by the owner 2026-11-09: no human queue).** A second Claude call sees the document, the extracted fields, the register result and the rule failures, and must answer `approve` or `reject` with a one-line reason. It runs at effort `high`, because this is the judgement step. Guard rails:
 - Code still overrides it. A dissolved company, a number already verified on another account, or the `possible_tampering` flag is always a reject, whatever the model says. The model's reason is shown to the owner on a rejection.
 - Every approval without a register match (sole-trader rules or the AI decision) is marked `spot_check = true`. The admin Businesses page gets an "AI-approved, not register-checked" list, so a person can revoke any of them afterwards. Nothing waits on that person.
-- An owner who is rejected can upload again, within the rate limit, or tap "Ask a person". That sends an email to support, as the only manual path left.
+- An owner who is rejected can upload again, within the rate limit, or tap "Ask a person to check this". That records a human-review request on the check and puts the shop in the admin queue (UK GDPR Article 22).
 
 Rate limit: 5 submissions per business per 24 hours. A sixth goes straight to review.
 

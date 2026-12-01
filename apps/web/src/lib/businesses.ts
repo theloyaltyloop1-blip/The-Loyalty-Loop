@@ -1061,6 +1061,14 @@ export interface MyVerification {
   owner_message: string | null
   created_at: string
   mode: 'shadow' | 'live'
+  human_review_requested_at: string | null
+  human_review_resolved_at: string | null
+}
+
+/** Owner asks a person to check the latest automatic result (UK GDPR Article 22). */
+export async function requestHumanVerificationReview(businessId: string, note?: string): Promise<void> {
+  const { error } = await supabase.rpc('request_human_verification_review', { _business_id: businessId, _note: note?.trim() || null })
+  if (error) throw new Error(error.message)
 }
 
 export async function fetchMyVerification(businessId: string): Promise<MyVerification | null> {
@@ -1091,6 +1099,9 @@ export interface VerificationCheck {
   spot_check_ok: boolean | null
   applied_at: string | null
   created_at: string
+  human_review_requested_at: string | null
+  human_review_note: string | null
+  human_review_resolved_at: string | null
 }
 
 /** Admin-only. `spotCheckOnly` lists automatic approvals nobody has looked at yet. */
@@ -1126,6 +1137,8 @@ export interface PendingVerification {
   verification_document_path: string | null
   verification_document_label: string | null
   verification_submitted_at: string | null
+  human_review_requested_at: string | null
+  human_review_note: string | null
 }
 
 /** Admin-only — enforced by the admin_pending_business_verifications RPC. */

@@ -33,6 +33,7 @@ import {
   submitVerificationDocument,
   runVerificationCheck,
   fetchMyVerification,
+  requestHumanVerificationReview,
   type MyVerification,
   type VerificationRoute,
   fetchBusinessPrivate,
@@ -1804,6 +1805,9 @@ function VerificationTab() {
   const [details, setDetails] = React.useState<BusinessPrivate | null>(null)
   const [latest, setLatest] = React.useState<MyVerification | null>(null)
   const [resultMessage, setResultMessage] = React.useState<string | null>(null)
+  const [reviewNote, setReviewNote] = React.useState('')
+  const [asking, setAsking] = React.useState(false)
+  const [reviewError, setReviewError] = React.useState<string | null>(null)
   const businessId = business?.id
   const verificationStatus = business?.verification_status
   React.useEffect(() => {
@@ -1822,6 +1826,24 @@ function VerificationTab() {
   const canSubmit = status === 'unverified' || status === 'rejected'
   const hidden = business.approval_status === 'pending'
   const chosen = VERIFICATION_ROUTES.find(r => r.id === route)
+  // A person can check a rejected or undecided result (not while it is still being read).
+  const canAskPerson = status !== 'verified' && !!latest && latest.decision !== 'approved' && !latest.human_review_requested_at && !submitting
+  const personChecking = !!latest?.human_review_requested_at && !latest.human_review_resolved_at && status !== 'verified'
+
+  async function handleAskPerson() {
+    setAsking(true)
+    setReviewError(null)
+    try {
+      await requestHumanVerificationReview(business!.id, reviewNote)
+      setReviewNote('')
+      const fresh = await fetchMyVerification(business!.id)
+      setLatest(fresh)
+    } catch (e) {
+      setReviewError(e instanceof Error ? e.message : 'We could not send your request. Please try again.')
+    } finally {
+      setAsking(false)
+    }
+  }
 
   async function handleSubmit() {
     if (!file || !chosen || !postcode.trim()) return
@@ -1857,7 +1879,7 @@ function VerificationTab() {
       : status === 'pending'
         ? resultMessage ?? "Thanks. We're checking your document and will let you know."
         : status === 'rejected'
-          ? resultMessage ?? latest?.owner_message ?? details?.verification_rejection_reason ?? 'We could not verify that document. Try another one below.'
+          ? resultMessage ?? (latest?.human_review_resolved_at ? details?.verification_rejection_reason : null) ?? latest?.owner_message ?? details?.verification_rejection_reason ?? 'We could not verify that document. Try another one below.'
           : hidden ? 'Upload one document to put your shop live.' : 'Upload a document to earn the verified badge.'
 
   return (
@@ -1878,6 +1900,37 @@ function VerificationTab() {
             : 'A verified badge shows customers your shop is a real, checked business.'}
         </p>
       </SectionCard>
+
+      {personChecking && (
+        <SectionCard title="A person is checking this">
+          <p className="text-sm text-muted-foreground">
+            You asked for a person to check your result. A person will look at your document, and the outcome will show on this page. You do not need to do anything else.
+          </p>
+        </SectionCard>
+      )}
+
+      {canAskPerson && (
+        <SectionCard title="Ask a person to check this">
+          <p className="text-sm text-muted-foreground mb-3">
+            Your document was checked automatically. If you think the result is wrong, a person can look at it instead. You can add a short note to help.
+          </p>
+          <textarea
+            className={inputClass + ' min-h-[88px] py-2'}
+            placeholder="Optional note, e.g. my shop trades under a different name"
+            maxLength={500}
+            value={reviewNote}
+            onChange={(e) => setReviewNote(e.target.value)}
+          />
+          {reviewError && <p className="text-sm text-destructive mt-2">{reviewError}</p>}
+          <button data-press-feedback
+            onClick={handleAskPerson}
+            disabled={asking}
+            className="mt-3 rounded-full border-2 border-primary text-primary-hover font-semibold px-6 h-12 disabled:opacity-50"
+          >
+            {asking ? 'Sending…' : 'Ask a person to check this'}
+          </button>
+        </SectionCard>
+      )}
 
       {canSubmit && (
         <SectionCard title="Prove your business is real">

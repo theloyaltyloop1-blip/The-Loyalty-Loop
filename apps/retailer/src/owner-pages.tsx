@@ -2300,20 +2300,47 @@ function VerifyPage({ business, userId, onBack, onBusinessChanged, preview = fal
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [latest, setLatest] = useState<{ decision: string; owner_message: string | null; human_review_requested_at: string | null; human_review_resolved_at: string | null } | null>(null);
+  const [reviewNote, setReviewNote] = useState("");
+  const [asking, setAsking] = useState(false);
   const status = business.verification_status ?? "unverified";
   const hidden = business.approval_status === "pending";
   const canSubmit = status === "unverified" || status === "rejected";
   const chosen = VERIFY_ROUTES.find((r) => r.id === route);
 
+  const loadLatest = useCallback(async () => {
+    const { data } = await supabase.rpc("my_business_verification", { _business_id: business.id });
+    const row = (data as NonNullable<typeof latest>[] | null)?.[0] ?? null;
+    setLatest(row);
+    if (row?.owner_message && status === "rejected") setMessage(row.owner_message);
+  }, [business.id, status]);
+
   useEffect(() => {
-    if (preview || status !== "rejected") return;
-    supabase
-      .rpc("my_business_verification", { _business_id: business.id })
-      .then(({ data }) => {
-        const latest = (data as { owner_message: string | null }[] | null)?.[0];
-        if (latest?.owner_message) setMessage(latest.owner_message);
+    if (preview || status === "verified" || status === "unverified") return;
+    void loadLatest();
+  }, [loadLatest, preview, status]);
+
+  // A person can check a rejected or undecided result that has not been sent for review yet.
+  const canAskPerson = !preview && status !== "verified" && !!latest && latest.decision !== "approved" && !latest.human_review_requested_at && !busy;
+  const personChecking = !!latest?.human_review_requested_at && !latest.human_review_resolved_at && status !== "verified";
+
+  async function askPerson() {
+    setAsking(true);
+    try {
+      const { error } = await supabase.rpc("request_human_verification_review", {
+        _business_id: business.id,
+        _note: reviewNote.trim() || null,
       });
-  }, [business.id, preview, status]);
+      if (error) throw friendlyError(error.message);
+      setReviewNote("");
+      await loadLatest();
+      showAlert("A person will check this", "We will look at your document. The outcome will show on this page.");
+    } catch (e) {
+      showAlert("Could not send your request", plainError(e, "Please check your connection and try again."));
+    } finally {
+      setAsking(false);
+    }
+  }
 
   async function pick(source: "camera" | "library") {
     if (preview) return showAlert("Preview mode", "On a signed-in phone, this lets you photograph your document.");
@@ -2401,6 +2428,22 @@ function VerifyPage({ business, userId, onBack, onBusinessChanged, preview = fal
         </View>
         <Text style={styles.muted}>{statusText}</Text>
       </Section>
+
+      {personChecking ? (
+        <Section>
+          <Text style={styles.cardTitle}>A person is checking this</Text>
+          <Text style={styles.muted}>A person will look at your document, and the outcome will show on this page. You do not need to do anything else.</Text>
+        </Section>
+      ) : null}
+
+      {canAskPerson ? (
+        <Section>
+          <Text style={styles.cardTitle}>Ask a person to check this</Text>
+          <Text style={[styles.muted, { marginBottom: 8 }]}>Your document was checked automatically. If you think the result is wrong, a person can look at it instead. You can add a short note.</Text>
+          <Field value={reviewNote} onChangeText={(t) => setReviewNote(t.slice(0, 500))} placeholder="Optional note, e.g. my shop trades under a different name" multiline />
+          <PrimaryButton label="Ask a person to check this" secondary busy={asking} onPress={() => void askPerson()} />
+        </Section>
+      ) : null}
 
       {canSubmit ? (
         <Section>
