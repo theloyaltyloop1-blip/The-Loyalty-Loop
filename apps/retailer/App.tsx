@@ -96,6 +96,9 @@ import { offerPushPrompt, registerPushToken } from "./src/push";
 import { getUsageAnalyticsConsent, setUsageAnalyticsConsent, trackUsageEvent } from "./src/usage-analytics";
 import { syncRetailerWidget } from "./src/widgets/state";
 import { Sheet } from "./src/components/Sheet";
+import { DemoBanner } from "./src/components/DemoBanner";
+import { DemoSignInNote } from "./src/components/DemoSignInNote";
+import { demoAuth, useDemoStatus } from "./src/demo-mode";
 import { TourOverlay, TourProvider, TourTarget, useTour } from "./src/components/Tour";
 import { hasPointsWallet, pointsBalanceSentence, programmeIdFor, progressFor, recordsSpend, rewardWords, standingFromSnapshot, unitNames, type LadderRung, type ProgrammeSnapshot, type SnapshotStanding } from "@loyalty-loop/loyalty";
 import { useBackStep } from "./src/back-steps";
@@ -551,6 +554,7 @@ function Auth({ onSession, onNewShop }: { onSession: (session: Session) => void;
     [helpOpen, setHelpOpen] = useState(false),
     // Waiting for the code from an email: to confirm the account, or to reset the password.
     [codeStep, setCodeStep] = useState<{ email: string; purpose: "signup" | "recovery" } | null>(null);
+  const demo = useDemoStatus(null);
   useBackStep(!!codeStep, () => setCodeStep(null));
   async function forgotPassword() {
     const address = email.trim();
@@ -579,6 +583,11 @@ function Auth({ onSession, onNewShop }: { onSession: (session: Session) => void;
         email: email.trim(),
         password,
       });
+      if (error && demo.active && /invalid/i.test(error.message)) {
+        // Demo Mode: not a real account; it may be a demo account made with this email.
+        const demoSession = await demoAuth({ action: "signin", email: email.trim(), password }).catch(() => null);
+        if (demoSession) { haptic.success(); onSession(demoSession); return; }
+      }
       if (error) throw error;
       haptic.success();
       onSession(data.session);
@@ -651,6 +660,7 @@ function Auth({ onSession, onNewShop }: { onSession: (session: Session) => void;
             disabled={busy}
           />
         </View>
+        {demo.active && <DemoSignInNote expiresAt={demo.expiresAt} />}
         <Pressable onPress={onNewShop} style={styles.onboardingSkip}>
           <Text style={styles.onboardingSkipText}>New here? Set up your shop</Text>
         </Pressable>
@@ -2697,6 +2707,7 @@ function Dashboard({
   );
   const [platformNotices, setPlatformNotices] = useState<{ id: string; title: string; body: string | null }[]>([]);
   const serviceStatus = useServiceStatus("business");
+  const demoStatus = useDemoStatus(preview ? null : session.user.id);
   const [dismissedNoticeIds, setDismissedNoticeIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (preview) return;
@@ -3020,6 +3031,17 @@ function Dashboard({
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle={statusBarStyle(isDark)} />
       {!preview && <OutageBanner status={serviceStatus} />}
+      {!preview && (
+        <DemoBanner
+          status={demoStatus}
+          onGo={(target) => {
+            if (target === "poster" || target === "rewards") { setOwnerPage(target); return; }
+            setOwnerPage(null);
+            if (target === "scan" || target === "redeem") { setStampsMode(target === "redeem" ? "reward" : "stamps"); setTab("scan"); return; }
+            setTab(target);
+          }}
+        />
+      )}
       {platformNotices.filter((notice) => !dismissedNoticeIds.has(notice.id)).map((notice) => (
         <View key={notice.id} style={styles.platformBanner}>
           <Text style={styles.platformBannerText}>

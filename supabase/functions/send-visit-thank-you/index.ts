@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canSendVisitThankYou } from "../_shared/visit-thank-you-auth.ts";
+import { isDemoAddress } from "../_shared/demo.ts";
 
 const cors = { "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const jsonHeaders = { ...cors, "Content-Type": "application/json" };
@@ -30,7 +31,8 @@ Deno.serve(async (req) => {
       admin.from("profiles").select("email,first_name").eq("id", user_id).single(),
     ]);
     if (!business || !(await canSendVisitThankYou(admin, user.id, business_id, business.owner_id))) throw new Error("Not permitted");
-    if (member?.promos_opted_out || !profile?.email) {
+    // Demo accounts (Demo Mode) have made-up addresses and are never emailed.
+    if (member?.promos_opted_out || !profile?.email || isDemoAddress(profile.email)) {
       return new Response(JSON.stringify({ sent: false }), { headers: jsonHeaders });
     }
     const key = Deno.env.get("RESEND_API_KEY");

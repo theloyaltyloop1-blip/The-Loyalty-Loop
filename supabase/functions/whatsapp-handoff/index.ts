@@ -51,6 +51,7 @@ Deno.serve(async (request: Request) => {
         .eq("slug", shop)
         .eq("is_active", true)
         .eq("approval_status", "approved")
+        .eq("is_demo", false)
         .maybeSingle();
       if (!business) return new Response(JSON.stringify({ error: "This shop is no longer available." }), { status: 404, headers });
       return new Response(JSON.stringify({ url: `https://wa.me/${DISPLAY_NUMBER}?text=${encodeURIComponent(`START ${shop}`)}` }), { headers });

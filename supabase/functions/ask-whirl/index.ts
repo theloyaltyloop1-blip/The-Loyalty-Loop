@@ -99,6 +99,7 @@ Deno.serve(async (req: Request) => {
         const { data } = await admin.from("businesses")
           .select("id,name,category,description,address,lat,lng")
           .eq("is_active", true).eq("approval_status", "approved")
+          .eq("is_demo", false) // demo shops (Demo Mode) are never suggested to real people
           .limit(2000);
         return (data ?? []).map((b): PublicShop => ({
           id: b.id, name: b.name, category: b.category ?? null, description: b.description ?? null,

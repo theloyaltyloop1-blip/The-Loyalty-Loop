@@ -4,6 +4,8 @@ import { AUTH_REDIRECT_URL, supabase, signInWithGoogle, signInWithApple } from '
 import { AuthLayout, AuthInput, AuthLinks, AuthLinkLine, GoogleButton, AppleButton, AuthDivider } from '@/components/auth-layout'
 import { EmailCodeStep } from '@/components/email-code-step'
 import { isExistingAccount } from '@/lib/email-code'
+import { demoAuth, useDemoStatus } from '@/lib/demo-mode'
+import { DemoSignInNote } from '@/components/demo-banner'
 
 export function Signup({ asOwner = false }: { asOwner?: boolean }) {
   const [searchParams] = useSearchParams()
@@ -18,6 +20,8 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
   const [checkEmailSent, setCheckEmailSent] = React.useState(false)
 
   const refCode = searchParams.get('ref')
+  const demo = useDemoStatus()
+  const [demoChosen, setDemoChosen] = React.useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -32,6 +36,18 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
       return
     }
     setLoading(true)
+    if (demo.active && demoChosen) {
+      // Demo Mode: a demo account, signed in at once. No email code, no emails.
+      try {
+        await demoAuth({ action: 'signup', email, password, first_name: firstName, last_name: lastName, intent: asOwner ? 'business_owner' : 'consumer' })
+        navigate('/auth/callback', { replace: true })
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not create the demo account.')
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -97,6 +113,7 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
       <AppleButton onClick={() => signInWithApple(asOwner ? 'business_owner' : undefined).catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Apple.'))} />
       <GoogleButton onClick={() => signInWithGoogle(asOwner ? 'business_owner' : undefined).catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Google.'))} />
       <AuthDivider />
+      {demo.active && <DemoSignInNote expiresAt={demo.expiresAt} chosen={demoChosen} onChoose={setDemoChosen} />}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <AuthInput

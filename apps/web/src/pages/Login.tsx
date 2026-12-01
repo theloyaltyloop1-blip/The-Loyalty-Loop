@@ -4,6 +4,8 @@ import { AUTH_REDIRECT_URL, supabase, setRememberMe, signInWithGoogle, signInWit
 import { AuthLayout, AuthInput, AuthLinks, AuthLinkLine, AuthMinorLink, GoogleButton, AppleButton, AuthDivider } from '@/components/auth-layout'
 import { EmailCodeStep } from '@/components/email-code-step'
 import { codeErrorMessage, isUnconfirmedEmail } from '@/lib/email-code'
+import { demoAuth, useDemoStatus } from '@/lib/demo-mode'
+import { DemoSignInNote } from '@/components/demo-banner'
 
 export function Login() {
   const navigate = useNavigate()
@@ -18,6 +20,7 @@ export function Login() {
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [confirming, setConfirming] = React.useState(false)
+  const demo = useDemoStatus()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -30,6 +33,19 @@ export function Login() {
       password,
     })
     setLoading(false)
+
+    if (error && demo.active && /invalid/i.test(error.message)) {
+      // Demo Mode: not a real account; it may be a demo account made with this email.
+      setLoading(true)
+      try {
+        await demoAuth({ action: 'signin', email, password })
+        setLoading(false)
+        navigate('/auth/callback', { replace: true })
+        return
+      } catch {
+        setLoading(false) // fall through to the original error
+      }
+    }
 
     if (error) {
       if (isUnconfirmedEmail(error.message)) {
@@ -76,6 +92,7 @@ export function Login() {
       <AppleButton onClick={() => signInWithApple().catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Apple.'))} />
       <GoogleButton onClick={() => signInWithGoogle().catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Google.'))} />
       <AuthDivider />
+      {demo.active && <DemoSignInNote expiresAt={demo.expiresAt} />}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <AuthInput
           type="email"

@@ -27,6 +27,8 @@ import { ProgrammeBuilder, RulesCard } from "./ProgrammeBuilder";
 import { useBackStep } from "./back-steps";
 import { EmailCodeStep } from "./components/EmailCodeStep";
 import { isExistingAccount } from "./email-code";
+import { demoAuth, useDemoStatus } from "./demo-mode";
+import { DemoSignInNote } from "./components/DemoSignInNote";
 
 
 const BRAND_COLOR = "#8B7355";
@@ -652,6 +654,8 @@ function SaveShopAccount({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const demo = useDemoStatus(null);
+  const [demoChosen, setDemoChosen] = useState(false);
   const shop = shopName || "Your shop";
 
   async function create() {
@@ -659,6 +663,18 @@ function SaveShopAccount({
     if (!address.includes("@")) return showAlert("Check your email", "Enter the email address you'd like to sign in with.");
     if (password.length < 8) return showAlert("Choose a longer password", "Use at least 8 characters.");
     setBusy(true);
+    if (demo.active && demoChosen) {
+      // Demo Mode: a demo account, signed in at once. The app's sign-in
+      // listener then creates the shop kept on the phone. No code, no emails.
+      try {
+        await demoAuth({ action: "signup", email: address, password, intent: "business_owner" });
+      } catch (e) {
+        showAlert("Could not create the demo account", e instanceof Error ? e.message : "Try again, or use normal sign-up.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const { data, error } = await supabase.auth.signUp({
         email: address,
@@ -717,6 +733,7 @@ function SaveShopAccount({
           : `${shop} is ready. A free account keeps it safe and puts it live.`}
       </Text>
       {preview ? <View style={{ marginTop: 18 }}>{preview}</View> : null}
+      {demo.active && <DemoSignInNote expiresAt={demo.expiresAt} chosen={demoChosen} onChoose={setDemoChosen} />}
       <TextInput
         style={[styles.input, { marginTop: 18 }]}
         value={email}
@@ -738,7 +755,7 @@ function SaveShopAccount({
         autoComplete="new-password"
         textContentType="newPassword"
       />
-      <PrimaryButton title={busy ? "Saving…" : custom ? "Save and design it" : "Save and go live"} disabled={busy} onPress={create} />
+      <PrimaryButton title={busy ? "Saving…" : demo.active && demoChosen ? "Save and go live (demo)" : custom ? "Save and design it" : "Save and go live"} disabled={busy} onPress={create} />
       {onSignIn && (
         <Pressable onPress={onSignIn} style={styles.back} accessibilityRole="button">
           <Text style={styles.backText}>

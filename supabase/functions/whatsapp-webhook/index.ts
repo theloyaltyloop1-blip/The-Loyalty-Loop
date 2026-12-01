@@ -229,7 +229,7 @@ async function askBot(admin: Admin, phone: string, text: string): Promise<string
 async function approvedShops(admin: Admin): Promise<Shop[]> {
   const { data } = await admin.from("businesses")
     .select("id,name,slug,category,lat,lng")
-    .eq("is_active", true).eq("approval_status", "approved")
+    .eq("is_active", true).eq("approval_status", "approved").eq("is_demo", false)
     .limit(2000);
   return (data ?? []) as Shop[];
 }
@@ -365,7 +365,7 @@ async function processText(admin: Admin, phone: string, message: string): Promis
   if (startMatch) {
     let businessId: string | null = null;
     if (startMatch[1]) {
-      const { data: business } = await admin.from("businesses").select("id").eq("slug", startMatch[1].toLowerCase()).eq("is_active", true).eq("approval_status", "approved").maybeSingle();
+      const { data: business } = await admin.from("businesses").select("id").eq("slug", startMatch[1].toLowerCase()).eq("is_active", true).eq("approval_status", "approved").eq("is_demo", false).maybeSingle();
       businessId = business?.id ?? null;
     }
     let linkedUserId = contact.user_id;

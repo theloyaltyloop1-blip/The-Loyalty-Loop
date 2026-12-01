@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { bodyToText, chunk, renderEmailHtml, signUnsubscribe, unsubscribeApiUrl, unsubscribeUrl } from "../_shared/release-email.ts";
+import { isDemoAddress } from "../_shared/demo.ts";
 
 // Admin-only. Sends a drafted release announcement ("what's new" email).
 //   { action: "test", announcement_id }  -> sends one copy to the calling admin
@@ -114,7 +115,8 @@ Deno.serve(async (req) => {
 
     const { data: audience, error: audErr } = await admin.rpc("release_announcement_audience", { _audience: a.audience });
     if (audErr) throw audErr;
-    const people = (audience ?? []) as Recipient[];
+    // Demo accounts (Demo Mode) have made-up addresses and are never emailed.
+    const people = ((audience ?? []) as Recipient[]).filter((p) => !isDemoAddress(p.email));
     await admin.from("release_announcements").update({ recipient_count: people.length }).eq("id", id);
 
     // Claim new recipients; existing rows (from an earlier run) are left alone.

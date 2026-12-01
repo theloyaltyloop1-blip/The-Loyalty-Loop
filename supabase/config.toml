@@ -81,3 +81,12 @@ verify_jwt = true
 # "Design it for me": AI proposes a full card_design. Suggest-only; owner/admin JWT only.
 [functions.suggest-card-design]
 verify_jwt = true
+
+# Demo Mode sign-up/sign-in with no email code. The caller has no account yet;
+# the handler refuses everything unless the admin demo switch is on.
+[functions.demo-auth]
+verify_jwt = false
+
+# Demo Mode reset. Admin only; the handler also checks the admin role.
+[functions.demo-mode-admin]
+verify_jwt = true

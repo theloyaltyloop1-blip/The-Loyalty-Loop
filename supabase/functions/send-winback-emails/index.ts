@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode@1.5.4";
+import { isDemoAddress } from "../_shared/demo.ts";
 
 // Win-back emails: a one-use COMEBACK coupon for members who have gone quiet.
 //
@@ -172,7 +173,10 @@ async function sendOne(admin: SupabaseClient, shop: Shop, c: Candidate, test = f
 
   let ok = false;
   let errText: string | null = null;
-  try {
+  // Demo accounts (Demo Mode) have made-up addresses: never sent, logged as not sent.
+  if (isDemoAddress(c.email)) {
+    errText = "demo account: not emailed";
+  } else try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -222,6 +226,7 @@ async function scheduled(admin: SupabaseClient, dryRun: boolean) {
     .eq("winback_auto_enabled", true)
     .eq("is_active", true)
     .eq("approval_status", "approved")
+    .eq("is_demo", false) // demo shops (Demo Mode) never run the daily job
     .order("created_at");
   if (error) throw error;
 

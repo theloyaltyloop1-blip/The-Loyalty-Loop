@@ -101,6 +101,9 @@ import { cardLabel, useCardLinking, type CardLinking, type LinkedCard, type Link
 import { ExternalCards } from './src/components/ExternalCards'
 import logo from './assets/brand/loyalty-loop-mark.png'
 import { schemeColor, themed } from '@loyalty-loop/design-tokens'
+import { demoAuth, useDemoStatus } from './src/demo-mode'
+import { DemoBanner } from './src/components/DemoBanner'
+import { DemoSignInNote } from './src/components/DemoSignInNote'
 
 const FONT_DISPLAY = fonts.nativeDisplay
 
@@ -508,6 +511,8 @@ function AuthScreen({ onSession, onBack, reason, initialMode = 'signIn' }: { onS
   const [busy, setBusy] = useState(false)
   // Waiting for the code from the confirmation email.
   const [codeFor, setCodeFor] = useState<string | null>(null)
+  const demo = useDemoStatus(null)
+  const [demoChosen, setDemoChosen] = useState(false)
 
   async function confirmEmailFirst(address: string) {
     const { error } = await supabase.auth.resend({ type: 'signup', email: address })
@@ -522,7 +527,12 @@ function AuthScreen({ onSession, onBack, reason, initialMode = 'signIn' }: { onS
     }
     setBusy(true)
     try {
-      if (mode === 'signUp') {
+      if (mode === 'signUp' && demo.active && demoChosen) {
+        // Demo Mode: a demo account, signed in at once. No code, no emails.
+        const demoSession = await demoAuth({ action: 'signup', email: email.trim(), password, first_name: name.trim(), intent: 'consumer' })
+        haptic.success()
+        onSession(demoSession)
+      } else if (mode === 'signUp') {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -537,6 +547,11 @@ function AuthScreen({ onSession, onBack, reason, initialMode = 'signIn' }: { onS
         } else setCodeFor(email.trim())
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (error && demo.active && /invalid/i.test(error.message)) {
+          // Demo Mode: not a real account; it may be a demo account made with this email.
+          const demoSession = await demoAuth({ action: 'signin', email: email.trim(), password }).catch(() => null)
+          if (demoSession) { haptic.success(); onSession(demoSession); return }
+        }
         if (error) {
           if (isUnconfirmedEmail(error.message)) return void (await confirmEmailFirst(email.trim()))
           throw error
@@ -638,6 +653,9 @@ function AuthScreen({ onSession, onBack, reason, initialMode = 'signIn' }: { onS
             <Text style={styles.dividerText}>or</Text>
             <View style={styles.dividerLine} />
           </View>
+          {demo.active && (mode === 'signUp'
+            ? <DemoSignInNote expiresAt={demo.expiresAt} chosen={demoChosen} onChoose={setDemoChosen} />
+            : <DemoSignInNote expiresAt={demo.expiresAt} />)}
           {mode === 'signUp' && (
             <TextInput value={name} onChangeText={setName} placeholder="First name" placeholderTextColor={schemeColor("#000000", 'fg')} style={styles.input} autoCapitalize="words" />
           )}
@@ -2657,6 +2675,7 @@ function AppHome({ session }: { session: Session }) {
   const [cached] = useState(() => readHomeCache(session.user.id))
   const [savedAt, setSavedAt] = useState<number | null>(cached?.savedAt ?? null)
   const serviceStatus = useServiceStatus('shopper')
+  const demoStatus = useDemoStatus(session.user.id)
   const [businesses, setBusinesses] = useState<Business[]>(() => (cached?.businesses ?? []) as Business[])
   const [memberships, setMemberships] = useState<Membership[]>(() => (cached?.memberships ?? []) as Membership[])
   const [homeCatalog, setHomeCatalog] = useState<HomeTier[]>(() => (cached?.homeCatalog ?? []) as HomeTier[])
@@ -3188,6 +3207,7 @@ function AppHome({ session }: { session: Session }) {
       <StatusBar barStyle={statusBarStyle(isDark, discovering)} />
       {!discovering && tab !== 'home' && tab !== 'map' && <AppHeader onOpenProfile={() => setShowProfile(true)} />}
       {!discovering && <OutageBanner status={serviceStatus} savedAt={savedAt} />}
+      {!discovering && <DemoBanner status={demoStatus} onGo={(target) => { setSelected(null); setTab(target) }} />}
       {!discovering && (
         <PlatformBanner
           notices={platformNotices}
