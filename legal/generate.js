@@ -3,6 +3,7 @@ const path = require('path');
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
 const EFFECTIVE_DATE = '7 October 2026';
+const PRIVACY_EFFECTIVE_DATE = '1 December 2026'; // privacy notice only: adds business verification (section 6B)
 const COMPANY = 'The Loyalty Loop';
 const CONTACT_EMAIL = 'help@the-loyalty-loop.com';
 const JURISDICTION = 'England and Wales';
@@ -36,7 +37,7 @@ function wrapText(text, font, size, maxWidth) {
   return lines;
 }
 
-async function buildPdf(filename, docTitle, sections) {
+async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_DATE) {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(docTitle);
   pdfDoc.setAuthor(COMPANY);
@@ -95,7 +96,7 @@ async function buildPdf(filename, docTitle, sections) {
   // Title block
   page.drawText(docTitle, { x: MARGIN_L, y, size: 22, font: bold, color: DARK });
   y -= 26;
-  const subtitle = `Effective ${EFFECTIVE_DATE} · ${COMPANY}`;
+  const subtitle = `Effective ${effectiveDate} · ${COMPANY}`;
   page.drawText(subtitle, { x: MARGIN_L, y, size: 9.5, font: regular, color: GREY });
   y -= 12;
   page.drawLine({ start: { x: MARGIN_L, y }, end: { x: PAGE_W - MARGIN_R, y }, thickness: 0.75, color: rgb(0.85, 0.8, 0.72) });
@@ -146,7 +147,7 @@ const { merchantSections, dpaSections } = require('./documents-merchant.js')(ctx
 
 (async () => {
   await buildPdf('terms-of-service.pdf', 'Terms of Service', termsSections);
-  await buildPdf('privacy-notice.pdf', 'Privacy Notice', privacySections);
+  await buildPdf('privacy-notice.pdf', 'Privacy Notice', privacySections, PRIVACY_EFFECTIVE_DATE);
   await buildPdf('cookie-policy.pdf', 'Cookie Policy', cookieSections);
   await buildPdf('merchant-agreement.pdf', 'Merchant Agreement', merchantSections);
   await buildPdf('data-processing-addendum.pdf', 'Data Processing Addendum', dpaSections);
