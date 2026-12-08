@@ -1239,6 +1239,9 @@ function ShopDetail({
   const [reviews, setReviews] = useState<ShopReview[]>([])
   const [gallery, setGallery] = useState<BusinessPhoto[]>([])
   const [reviewRating, setReviewRating] = useState(5)
+  const [hoursOpen, setHoursOpen] = useState(false)
+  const [composerOpen, setComposerOpen] = useState(false)
+  const [allReviews, setAllReviews] = useState(false)
   const [reviewBody, setReviewBody] = useState('')
   const [reviewsLoading, setReviewsLoading] = useState(false)
   const [savingReview, setSavingReview] = useState(false)
@@ -1468,6 +1471,7 @@ function ShopDetail({
           { onConflict: 'user_id,business_id' },
         )
       if (error) throw error
+      setComposerOpen(false)
       // The review is saved either way; if the shopper has left this shop
       // there is nothing more to show them here.
       if (visit !== replyChecks.current) return
@@ -1792,21 +1796,16 @@ function ShopDetail({
           refresh={refresh}
         />
 
-        {mapDestination ? <View style={ss.visitSection}>
-          <Text style={ss.sectionTitle}>Find your way there</Text>
-          {hasMapCoordinates ? (
-            <View style={ss.mapEmbed}>
+        {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={ss.visitSection}>
+          <Text style={ss.sectionTitle}>Visit</Text>
+          {mapDestination && hasMapCoordinates ? (
+            <View style={[ss.mapEmbed, { height: 120 }]}>
               <MapView
                 customMapStyle={QUIET_MAP_STYLE}
                 showsPointsOfInterest={false}
                 provider={PROVIDER_GOOGLE}
                 style={ss.nativeMap}
-                initialRegion={{
-                  latitude: business.lat!,
-                  longitude: business.lng!,
-                  latitudeDelta: 0.012,
-                  longitudeDelta: 0.012,
-                }}
+                initialRegion={{ latitude: business.lat!, longitude: business.lng!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
                 scrollEnabled
                 rotateEnabled={false}
               >
@@ -1814,43 +1813,43 @@ function ShopDetail({
               </MapView>
             </View>
           ) : null}
-          <Text style={ss.mapAddress}>{business.address || 'Open Google Maps for directions'}</Text>
-          <Pressable onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [ss.directionsButton, pressed && ss.pressed]}>
-            <Text style={ss.directionsButtonText}>Get directions in Google Maps</Text>
-          </Pressable>
-        </View> : null}
-
-        {(business.phone || socialLinks.length > 0) ? <View style={ss.visitSection}>
-          <Text style={ss.sectionTitle}>Stay connected</Text>
-          <View style={ss.contactList}>
-            {business.phone && <Pressable onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={ss.contactRow}><Text style={ss.contactLabel}>Call the shop</Text><Text style={ss.contactValue}>{business.phone}</Text></Pressable>}
-            {socialLinks.map((link) => <Pressable key={link.label} onPress={() => void Linking.openURL(link.url)} style={ss.contactRow}><Text style={ss.contactLabel}>{link.label}</Text><Text numberOfLines={1} style={ss.contactValue}>{link.value}</Text></Pressable>)}
+          {business.address ? <Text style={ss.mapAddress}>{business.address}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {mapDestination ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>Directions</Text></Pressable> : null}
+            {business.phone ? <Pressable accessibilityRole="link" accessibilityLabel={`Call ${business.phone}`} onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>Call</Text></Pressable> : null}
+            {socialLinks.map((link) => <Pressable key={link.label} accessibilityRole="link" onPress={() => void Linking.openURL(link.url)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>{link.label}</Text></Pressable>)}
           </View>
-        </View> : null}
-
-        {business.opening_hours && Object.keys(business.opening_hours).length > 0 ? <View style={ss.visitSection}>
-          <Text style={ss.sectionTitle}>Opening hours</Text>
-          <OpeningHoursList hours={business.opening_hours} />
+          {business.opening_hours && Object.keys(business.opening_hours).length > 0 ? (
+            <View style={{ marginTop: 12 }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: hoursOpen }} onPress={() => setHoursOpen(v => !v)} style={[ss.contactList, ss.contactRow, { marginTop: 0, borderBottomWidth: 0 }]}>
+                <Text style={ss.contactLabel}>{openStatus(business.opening_hours)?.label || 'Opening hours'}</Text>
+                <Text style={ss.contactValue}>{hoursOpen ? 'Hide hours' : 'See hours'}</Text>
+              </Pressable>
+              {hoursOpen ? <OpeningHoursList hours={business.opening_hours} /> : null}
+            </View>
+          ) : null}
         </View> : null}
 
         {membership && gallery.length > 0 && <View style={ss.gallerySection}>
-          <View style={ss.galleryHeading}><View><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.gallerySubheading}>Scroll through their latest moments</Text></View><Text style={ss.galleryCount}>{gallery.length} photos</Text></View>
-          <View style={ss.shortsFeed}>
-            {gallery.map((photo, index) => <View key={photo.id} style={ss.shortCard}>
+          <View style={ss.galleryHeading}><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={222} decelerationRate="fast" contentContainerStyle={{ gap: 12, marginTop: 12, paddingRight: 20 }} style={{ marginHorizontal: -20, paddingLeft: 20 }}>
+            {gallery.map((photo) => <View key={photo.id} style={[ss.shortCard, { width: 210, height: 270, borderRadius: 18 }]}>
               <Image source={{ uri: photo.url }} style={ss.shortImage} resizeMode="cover" />
-              <View style={ss.shortOverlay}><Text style={ss.shortIndex}>{String(index + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}</Text><Text style={ss.shortShopName}>{business.name}</Text></View>
             </View>)}
-          </View>
+          </ScrollView>
         </View>}
 
         <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
         <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
 
         <View style={ss.reviewsSection}>
-          <Text style={ss.sectionTitle}>Reviews</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Text style={ss.sectionTitle}>Reviews{reviews.length ? ` · ${pageRating ? `${pageRating} ★ ` : ''}(${reviews.length})` : ''}</Text>
+            {membership ? <Pressable accessibilityRole="button" onPress={() => setComposerOpen(v => !v)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0, paddingVertical: 8 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>{composerOpen ? 'Close' : myReview ? 'Edit yours' : 'Write a review'}</Text></Pressable> : null}
+          </View>
           {!membership ? (
             <Text style={ss.reviewHint}>Join this loyalty card to share your experience.</Text>
-          ) : (
+          ) : !composerOpen ? null : (
             <View style={ss.reviewComposer}>
               <Text style={ss.reviewComposerTitle}>{myReview ? 'Update your review' : 'Share your experience'}</Text>
               <View style={ss.starRow}>
@@ -1881,7 +1880,7 @@ function ShopDetail({
             <Text style={ss.reviewHint}>Be the first to review this shop.</Text>
           ) : (
             <View style={ss.reviewList}>
-              {reviews.map((review) => (
+              {(allReviews ? reviews : reviews.slice(0, 2)).map((review) => (
                 <View key={review.id} style={ss.reviewItem}>
                   <View style={ss.reviewHeaderRow}>
                     <Text style={ss.reviewAuthor}>{review.user_id === userId ? 'You' : 'Neighbour'}</Text>
@@ -1908,6 +1907,7 @@ function ShopDetail({
                   )}
                 </View>
               ))}
+              {reviews.length > 2 ? <Pressable accessibilityRole="button" onPress={() => setAllReviews(v => !v)}><Text style={ss.directionsButtonText}>{allReviews ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}</Text></Pressable> : null}
             </View>
           )}
         </View>
