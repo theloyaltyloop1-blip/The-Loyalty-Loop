@@ -116,6 +116,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-08 - Home card tiles: bigger progress count - NOT committed (branch `home-card-count`, from origin/main 3812288)
+- Why: owner said "0/8" on the home tiles was too small and "10/10" overflowed.
+- What: `apps/shopper/src/components/HomeCollection.tsx` only. `CardTile` count pill now 18pt `SANS_HEAVY` value plus a 12pt `SANS_MEDIUM` "/8" (points add " pts"), one line, `adjustsFontSizeToFit` (min 0.6), pill max width 136 so it stays inside the 156 tile; still absolute bottom-right, so no layout jump. Hero `RewardHeroCard`: dots only up to 8 stamps (was 12); 9+ uses the progress bar and its "10 / 10" text.
+- Left alone: designed-card tiles (`DesignedCardMini` / `packages/card-design/LoyaltyCard.tsx`) already shrink or wrap stamps up to 20, and are shared with the Business app.
+- Checks: `npx tsc --noEmit` in apps/shopper passes. Walked the code by hand for 0/8, 8/8, 10/10, 12/12, £18/£20, 100/250 pts. NOT run: any render, Expo web, phone. Font shrink on Android/iOS is unseen. JS only, OTA-eligible; needs the owner's yes to commit, push or publish.
 ### 2026-12-07 - Cold-email bot: new templates and weekday-mornings schedule (live data only) - LIVE (data; no code, no deploy)
 - Why: 495 cold emails since 21 Nov, 0 positive replies, 8% bounces on first emails, sending 7 days 9:00-19:00.
 - Changed (project tgukdabfvvoywawmzbdo): `outreach_templates` keys email-1-pain.txt (booking link only, no bullets, no signup link, about 60 words), email-2-features.txt ("my note last week" now "my email the other day", shorter, both links), email-3-story.txt (King's College School line kept; "school has formally approved the software", "answer every email usually the same day" and the shoppers-make-it-work claim removed). `outreach_settings`: weekdays_only false -> true, end_hour 19 -> 13 (start 9, daily_limit 35, delays 90-240 s and gaps [3,4] unchanged). 9:00-13:00 is 14,400 s, about 87 sends at the 165 s average gap, so 35 fit.
