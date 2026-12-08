@@ -1875,15 +1875,15 @@ function DashboardHome({
       <View style={styles.homeTiles}>
         <View style={[styles.homeTile, { backgroundColor: colors.peach }]}>
           <Text style={[styles.homeTileValue, { color: colors.peachInk }]} numberOfLines={1} adjustsFontSizeToFit>{stats.members}</Text>
-          <Text style={[styles.homeTileLabel, { color: colors.peachInk }]}>Customers</Text>
+          <Text style={[styles.homeTileLabel, { color: colors.peachInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Customers</Text>
         </View>
         <View style={[styles.homeTile, { backgroundColor: colors.amber }]}>
           <Text style={[styles.homeTileValue, { color: colors.amberInk }]} numberOfLines={1} adjustsFontSizeToFit>{stats.stamps}</Text>
-          <Text style={[styles.homeTileLabel, { color: colors.amberInk }]}>{capitalise(activity)}</Text>
+          <Text style={[styles.homeTileLabel, { color: colors.amberInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{capitalise(activity)}</Text>
         </View>
         <View style={[styles.homeTile, { backgroundColor: colors.sage }]}>
           <Text style={[styles.homeTileValue, { color: colors.sageInk }]} numberOfLines={1} adjustsFontSizeToFit>{stats.rewards}</Text>
-          <Text style={[styles.homeTileLabel, { color: colors.sageInk }]}>Rewards</Text>
+          <Text style={[styles.homeTileLabel, { color: colors.sageInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Rewards</Text>
         </View>
       </View>
 
@@ -3714,7 +3714,7 @@ const styles = themed(() => StyleSheet.create({
   homePillAmber: { backgroundColor: colors.amber },
   homePillText: { fontSize: 16, fontWeight: "700" },
   homeTiles: { flexDirection: "row", gap: 10 },
-  homeTile: { flex: 1, minHeight: 112, borderRadius: 20, borderWidth: 2, borderColor: schemeColor("#2A2A2A", 'border'), padding: 14, gap: 4, justifyContent: "space-between" },
+  homeTile: { flex: 1, minHeight: 112, borderRadius: 20, borderWidth: 2, borderColor: schemeColor("#2A2A2A", 'border'), padding: 12, gap: 4, justifyContent: "space-between", minWidth: 0, overflow: "hidden" },
   homeTileValue: { fontFamily: SANS_HEAVY, fontSize: 40, lineHeight: 44, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   homeTileLabel: { fontSize: 14, fontWeight: "700" },
   homeGuideLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: 48 },

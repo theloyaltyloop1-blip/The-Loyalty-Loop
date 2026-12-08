@@ -116,6 +116,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-08 - Business app Home: Customers tile overflow - NOT shipped
+- What: on the Home dashboard the three coloured tiles (`homeTile`, `apps/retailer/App.tsx`) let the label overflow in the narrow tile. Tile padding 14 to 12, `minWidth: 0` and `overflow: hidden` added; the three labels now stay on one line and shrink to 70% (`numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}`). Colours and borders untouched.
+- Branch: `fix/home-customers-tile` (worktree `wt-home-tile`), not committed. Files: `apps/retailer/App.tsx`, this file.
+- Checks run: `npx tsc --noEmit` in `apps/retailer` (clean). Not checked: on a phone or simulator; fix is inferred from the code, no screenshot of the original problem was seen.
+- Next: owner to say yes to commit, then OTA for Business 1.0.1 and 1.0.2 (JS only).
 ### 2026-12-08 - Legal documents review fixes (Groq, Annex 2, shop go-live wording, retention, credit footer) - NOT shipped (branch legal-review-fixes, not committed)
 - What: Privacy Notice new 6C (Groq for review replies, owner summaries and coaching, programme builder, owner report plus Firecrawl, WhatsApp assistant), 6A distances sentence, section 7 retention list (only periods in code: walk-past alerts 90 days via `prune_nearby_alert_log`, verification files about 90 days via `purgeOldDocuments`, Ask Whirl not stored), 6B/section 3 wording. DPA Annex 2 lists Groq and explains the verification providers (Google or Anthropic, Companies House, trial-only Groq). Terms 3, Merchant Agreement 6 and Privacy 6B now say the same: whether a new shop is hidden until verified depends on `business_verification_settings.mode` (shadow = shown at once; live = hidden until passed). Cookie Policy: Sentry is website only (no Sentry in either app), apps use a Settings analytics switch. CC0 credit is now a small grey line at the end of each PDF; the website JSON still has it as a final section.
 - Files: `legal/documents-privacy.js`, `documents-terms.js`, `documents-merchant.js`, `generate.js`, `README.md`, the six PDFs (both copies) and `apps/web/src/lib/legal-documents.json`. Nothing else.
