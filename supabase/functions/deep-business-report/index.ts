@@ -28,7 +28,7 @@ interface FirecrawlResult {
 }
 
 async function firecrawlSearch(query: string): Promise<FirecrawlResult[]> {
-  const res = await fetch("https://api.firecrawl.dev/v1/search", {
+  const res = await fetch("https://api.firecrawl.dev/v2/search", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${FIRECRAWL_API_KEY}`,
@@ -45,7 +45,7 @@ async function firecrawlSearch(query: string): Promise<FirecrawlResult[]> {
     return [];
   }
   const json = await res.json();
-  return (json.data ?? []) as FirecrawlResult[];
+  return (json.data?.web ?? []) as FirecrawlResult[];
 }
 
 Deno.serve(async (req: Request) => {
