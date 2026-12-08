@@ -9,6 +9,7 @@ import { Sheet } from "./components/Sheet";
 import { SkeletonScreen } from "./components/Skeleton";
 import { showAlert } from "./components/AppAlert";
 import { haptic } from "./haptics";
+import { DropdownField } from "./components/DropdownField";
 import { supabase } from "./supabase";
 import {
   addDaysToKey,
@@ -287,15 +288,18 @@ function ClassEditor({ open, cls, businessId, onClose, onSaved }: { open: boolea
           <TextInput value={description} onChangeText={setDescription} maxLength={500} multiline placeholder="Level, what to bring, who teaches" placeholderTextColor={schemeColor("#6F6B64", "fg")} accessibilityLabel="Class details" style={[styles.input, { minHeight: 76, textAlignVertical: "top" }]} />
 
           <Text style={styles.fieldLabel}>Day</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-            {dates.map((k) => <Chip key={k} label={k === today ? "Today" : formatDateKey(k)} on={dateKey === k} onPress={() => setDateKey(k)} />)}
-          </ScrollView>
+          <DropdownField label="Day" value={dateKey} onSelect={setDateKey}
+            options={dates.map((k) => ({ value: k, label: k === today ? "Today" : formatDateKey(k) }))} />
           <Text style={styles.fieldLabel}>Starts at (UK time)</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-            {HOURS.map((h) => <Chip key={h} label={hourLabel(h)} on={hour === h} onPress={() => setHour(h)} />)}
-          </ScrollView>
-          <View style={[styles.chipRow, { marginTop: 8 }]}>
-            {MINUTES.map((m) => <Chip key={m} label={`:${pad(m)}`} on={minute === m} onPress={() => setMinute(m)} />)}
+          <View style={styles.timeRow}>
+            <View style={{ flex: 1 }}>
+              <DropdownField label="Hour" value={String(hour)} onSelect={(v) => setHour(Number(v))}
+                options={HOURS.map((h) => ({ value: String(h), label: hourLabel(h) }))} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <DropdownField label="Minutes" value={String(minute)} onSelect={(v) => setMinute(Number(v))}
+                options={MINUTES.map((m) => ({ value: String(m), label: `:${pad(m)}` }))} />
+            </View>
           </View>
           <Text style={styles.fieldLabel}>Length</Text>
           <View style={[styles.chipRow, { flexWrap: "wrap" }]}>
@@ -504,6 +508,7 @@ const styles = themed(() => StyleSheet.create({
   sheetTitle: { fontSize: 22, fontWeight: "900", color: schemeColor("#1A2138", "fg"), marginBottom: 4 },
   fieldLabel: { fontSize: 13, fontWeight: "800", color: schemeColor("#1A2138", "fg"), marginTop: 16, marginBottom: 8 },
   input: { minHeight: 48, borderRadius: 14, borderWidth: 1.5, borderColor: schemeColor("#3A3A3A", "border"), paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: schemeColor("#1A2138", "fg"), backgroundColor: schemeColor("#fff", "bg") },
+  timeRow: { flexDirection: "row", gap: 10 },
   chipRow: { flexDirection: "row", gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center", backgroundColor: schemeColor("#EFE9DF", "bg") },
   chipOn: { backgroundColor: schemeColor("#2B3A67", "bg") },

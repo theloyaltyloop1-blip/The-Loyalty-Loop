@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { colors, schemeColor, themed } from '@loyalty-loop/design-tokens'
 import { supabase } from '../supabase'
@@ -57,13 +57,50 @@ export function useMyBirthday(userId: string) {
   return { birthday, save }
 }
 
-/** Month then day, as coloured chips. Saves straight to the profile. */
+/** A normal dropdown: a field showing the choice; tapping it opens a short scrolling list
+ * right under it. Inline (no pop-up on pop-up), because the picker already lives in a sheet. */
+function DropdownField({ label, value, placeholder, options, open, onToggle, onSelect }: {
+  label: string
+  value: number | null
+  placeholder: string
+  options: { value: number; label: string }[]
+  open: boolean
+  onToggle: () => void
+  onSelect: (value: number) => void
+}) {
+  const chosen = options.find((o) => o.value === value)
+  return (
+    <View>
+      <Text style={s.label}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${chosen?.label ?? 'not chosen'}`} accessibilityState={{ expanded: open }}
+        onPress={onToggle} style={[s.field, open && s.fieldOpen]}>
+        <Text style={[s.fieldText, !chosen && s.fieldPlaceholder]}>{chosen?.label ?? placeholder}</Text>
+        <Text style={s.fieldCaret}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open ? (
+        <ScrollView nestedScrollEnabled style={s.list} keyboardShouldPersistTaps="handled">
+          {options.map((o) => {
+            const on = o.value === value
+            return (
+              <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onSelect(o.value)} style={[s.option, on && s.optionOn]}>
+                <Text style={[s.optionText, on && s.optionTextOn]}>{o.label}</Text>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
+      ) : null}
+    </View>
+  )
+}
+
+/** Month then day, as two dropdowns. Saves straight to the profile. */
 export function BirthdayPicker({ userId, onDone }: { userId: string; onDone?: () => void }) {
   const { birthday, save } = useMyBirthday(userId)
   const current = partsOf(birthday)
   const [month, setMonth] = useState<number | null>(current?.month ?? null)
   const [day, setDay] = useState<number | null>(current?.day ?? null)
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState<'month' | 'day' | null>(null)
   useEffect(() => {
     const p = partsOf(birthday)
     setMonth(p?.month ?? null)
@@ -84,31 +121,14 @@ export function BirthdayPicker({ userId, onDone }: { userId: string; onDone?: ()
   return (
     <View style={s.picker}>
       <Text style={s.why}>Shops that give birthday treats add a little extra on your first visit in your birthday month. Shops never see your birthday, and we don’t need the year.</Text>
-      <Text style={s.label}>Month</Text>
-      <View style={s.chips}>
-        {MONTHS.map((name, i) => {
-          const on = month === i + 1
-          return (
-            <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={name}
-              onPress={() => { setMonth(i + 1); if (day && day > DAYS_IN[i]) setDay(null) }}
-              style={[s.chip, s.monthChip, on && s.chipOn]}>
-              <Text style={[s.chipText, on && s.chipTextOn]}>{name.slice(0, 3)}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
-      <Text style={s.label}>Day</Text>
-      <View style={s.chips}>
-        {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
-          const on = day === d
-          return (
-            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Day ${d}`}
-              onPress={() => setDay(d)} style={[s.chip, s.dayChip, on && s.chipOn]}>
-              <Text style={[s.chipText, on && s.chipTextOn]}>{d}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
+      <DropdownField label="Month" placeholder="Choose a month" value={month} open={open === 'month'}
+        options={MONTHS.map((name, i) => ({ value: i + 1, label: name }))}
+        onToggle={() => setOpen(open === 'month' ? null : 'month')}
+        onSelect={(m) => { setMonth(m); if (day && day > DAYS_IN[m - 1]) setDay(null); setOpen(null) }} />
+      <DropdownField label="Day" placeholder="Choose a day" value={day} open={open === 'day'}
+        options={Array.from({ length: days }, (_, i) => ({ value: i + 1, label: String(i + 1) }))}
+        onToggle={() => setOpen(open === 'day' ? null : 'day')}
+        onSelect={(d) => { setDay(d); setOpen(null) }} />
       <Pressable accessibilityRole="button" disabled={busy} onPress={() => void submit()} style={[s.save, busy && { opacity: 0.6 }]}>
         <Text style={s.saveText}>{busy ? 'Saving…' : month && day ? `Save ${day} ${MONTHS[month - 1]}` : 'Save'}</Text>
       </Pressable>
@@ -194,13 +214,16 @@ const s = themed(() => StyleSheet.create({
   picker: { gap: 10 },
   why: { color: schemeColor('#000000', 'fg'), fontSize: 14, lineHeight: 20 },
   label: { fontSize: 14, fontWeight: '600', color: schemeColor('#000000', 'fg'), marginTop: 6 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: schemeColor(AMBER_BG, 'bg') },
-  monthChip: { width: '22%', flexGrow: 1 },
-  dayChip: { width: 44 },
-  chipOn: { backgroundColor: colors.primary },
-  chipText: { fontSize: 15, fontWeight: '600', color: schemeColor(AMBER_INK, 'fg') },
-  chipTextOn: { color: colors.onPrimary },
+  field: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: schemeColor(AMBER_BG, 'bg') },
+  fieldOpen: { borderWidth: 2, borderColor: colors.primary },
+  fieldText: { fontSize: 16, fontWeight: '600', color: schemeColor(AMBER_INK, 'fg') },
+  fieldPlaceholder: { fontWeight: '500', opacity: 0.7 },
+  fieldCaret: { fontSize: 16, color: schemeColor(AMBER_INK, 'fg') },
+  list: { maxHeight: 220, marginTop: 6, borderRadius: 12, backgroundColor: schemeColor(AMBER_BG, 'bg') },
+  option: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
+  optionOn: { backgroundColor: colors.primary },
+  optionText: { fontSize: 16, color: schemeColor(AMBER_INK, 'fg') },
+  optionTextOn: { color: colors.onPrimary, fontWeight: '700' },
   save: { marginTop: 12, minHeight: 50, borderRadius: 25, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   saveText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
   remove: { alignSelf: 'center', paddingVertical: 8 },

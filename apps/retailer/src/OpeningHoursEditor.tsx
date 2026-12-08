@@ -5,6 +5,7 @@ import { Clock, Copy } from "lucide-react-native";
 import { colors, fonts, schemeColor, themed } from "@loyalty-loop/design-tokens";
 import { Sheet } from "./components/Sheet";
 import { haptic } from "./haptics";
+import { DropdownField } from "./components/DropdownField";
 
 // Same shape as the website (apps/web/src/lib/businesses.ts) and the shopper
 // app (apps/shopper/src/shop-profile.tsx): businesses.opening_hours. A missing
@@ -174,45 +175,11 @@ export function OpeningHoursEditor({
           </View>
           <Text style={styles.sheetValue}>{formatTime(draft)}</Text>
           <Text style={styles.sheetLabel}>Hour</Text>
-          <View style={styles.grid}>
-            {HOUR_OPTIONS.map((h) => {
-              const active = h === draftHour;
-              return (
-                <Pressable
-                  key={h}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  onPress={() => {
-                    haptic.tick();
-                    setDraft(`${pad(h)}:${pad(draftMinute || 0)}`);
-                  }}
-                  style={[styles.hourChip, active && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{hourLabel(h)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <DropdownField label="Hour" value={String(draftHour || 0)} onSelect={(v) => setDraft(`${pad(Number(v))}:${pad(draftMinute || 0)}`)}
+            options={HOUR_OPTIONS.map((h) => ({ value: String(h), label: hourLabel(h) }))} />
           <Text style={styles.sheetLabel}>Minutes</Text>
-          <View style={styles.minuteRow}>
-            {MINUTE_OPTIONS.map((m) => {
-              const active = m === draftMinute;
-              return (
-                <Pressable
-                  key={m}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  onPress={() => {
-                    haptic.tick();
-                    setDraft(`${pad(draftHour || 0)}:${pad(m)}`);
-                  }}
-                  style={[styles.minuteChip, active && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>:{pad(m)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <DropdownField label="Minutes" value={String(draftMinute || 0)} onSelect={(v) => setDraft(`${pad(draftHour || 0)}:${pad(Number(v))}`)}
+            options={MINUTE_OPTIONS.map((m) => ({ value: String(m), label: `:${pad(m)}` }))} />
           <Pressable
             accessibilityRole="button"
             onPress={confirmPicker}
@@ -319,32 +286,6 @@ const styles = themed(() =>
     sheetTitle: { flex: 1, fontSize: 21, fontFamily: fonts.nativeDisplay, color: colors.foreground },
     sheetValue: { fontSize: 34, fontWeight: "900", color: schemeColor("#1A2138", "fg"), textAlign: "center", marginTop: 14 },
     sheetLabel: { fontSize: 13, fontWeight: "800", color: schemeColor("#000000", "fg"), marginTop: 14, marginBottom: 8 },
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-    hourChip: {
-      width: "15%",
-      flexGrow: 1,
-      height: 38,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: schemeColor("rgba(20,20,18,.12)", "border"),
-      backgroundColor: schemeColor("#fff", "bg"),
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    minuteRow: { flexDirection: "row", gap: 8 },
-    minuteChip: {
-      flex: 1,
-      height: 42,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: schemeColor("rgba(20,20,18,.12)", "border"),
-      backgroundColor: schemeColor("#fff", "bg"),
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    chipActive: { backgroundColor: schemeColor("#1A2138", "bg"), borderColor: schemeColor("#1A2138", "border") },
-    chipText: { fontSize: 13, fontWeight: "800", color: schemeColor("#000000", "fg") },
-    chipTextActive: { color: schemeColor("#fff", "fg") },
     done: {
       height: 54,
       borderRadius: 27,
