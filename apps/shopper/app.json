@@ -11,6 +11,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.theloyaltyloop.shopper",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:www.the-loyalty-loop.com"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -25,7 +26,15 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "www.the-loyalty-loop.com", "pathPrefix": "/card/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

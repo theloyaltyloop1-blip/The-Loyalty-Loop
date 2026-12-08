@@ -15,6 +15,7 @@ import { schemeColor, themed, colors } from '@loyalty-loop/design-tokens'
 
 export type GuestShop = {
   id: string
+  slug?: string | null
   name: string
   category?: string | null
   address?: string | null
@@ -102,8 +103,12 @@ function ShopCard({ shop, onPress, big = false }: { shop: GuestShop; onPress?: (
   )
 }
 
-export function GuestHome({ onJoin, onSignUp, onSignIn }: {
+export function GuestHome({ onJoin, onSignUp, onSignIn, openSlug, onSlugHandled }: {
   onJoin: (shop: GuestShop) => void
+  /** A shop's join link was tapped: open that shop's card (the visitor still taps Join themselves). */
+  openSlug?: string | null
+  /** Called once the link has been dealt with; false if no such shop is available. */
+  onSlugHandled?: (found: boolean) => void
   onSignUp: () => void
   onSignIn: () => void
 }) {
@@ -116,13 +121,19 @@ export function GuestHome({ onJoin, onSignUp, onSignIn }: {
   async function load() {
     setLoading(true)
     const { data } = await supabase.from('businesses')
-      .select('id,name,category,address,postcode,logo_url,cover_url,brand_color,country_code,reward_model,loyalty_type,loyalty_config,reward_threshold_pence,programme_rules')
+      .select('id,slug,name,category,address,postcode,logo_url,cover_url,brand_color,country_code,reward_model,loyalty_type,loyalty_config,reward_threshold_pence,programme_rules')
       .eq('is_active', true)
       .order('name')
     setShops((data ?? []) as GuestShop[])
     setLoading(false)
   }
   useEffect(() => { void load() }, [])
+  useEffect(() => {
+    if (!openSlug || loading) return
+    const found = shops.find(s => s.slug === openSlug)
+    if (found) setOpen(found)
+    onSlugHandled?.(!!found)
+  }, [openSlug, loading])
 
   const categories = useMemo(() => Array.from(new Set(shops.map(s => s.category).filter((x): x is string => Boolean(x)))).sort(), [shops])
   const shown = filter ? shops.filter(s => s.category === filter) : shops

@@ -97,6 +97,7 @@ import { HowItWorks, OpeningHoursList, openStatus, type OpeningHours, type TierR
 import { pointsStanding, programmeIdFor, tierStanding, unitNames } from '@loyalty-loop/loyalty'
 import { AskShopSheet, RequestedShopsSheet } from './src/components/ShopRequests'
 import { trendingShops } from './src/trending'
+import { cardSlugFromUrl } from './src/card-link'
 import { cardLabel, useCardLinking, type CardLinking, type LinkedCard, type LinkOutcome } from './src/card-linking'
 import { ExternalCards } from './src/components/ExternalCards'
 import logo from './assets/brand/loyalty-loop-mark.png'
@@ -2676,7 +2677,7 @@ function BottomTabBar({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => voi
 // App home — orchestrates data + tabs
 // ---------------------------------------------------------------------
 
-function AppHome({ session }: { session: Session }) {
+function AppHome({ session, cardSlug, onCardSlugHandled }: { session: Session; cardSlug: string | null; onCardSlugHandled: (found: boolean) => void }) {
   const { isDark } = useTheme()
   const [askShop, setAskShop] = useState<{query:string;location?:{lat:number;lng:number}}|null>(null)
   const [tab, setTab] = useState<Tab>('home')
@@ -3033,6 +3034,24 @@ function AppHome({ session }: { session: Session }) {
     return () => subscription.remove()
   }, [])
 
+  // A shop's join link (https://www.the-loyalty-loop.com/card/<slug>) opens that shop here. The
+  // shopper still taps Join themselves, as on the web page.
+  useEffect(() => {
+    if (!cardSlug || (loading && !businesses.length)) return
+    let active = true
+    ;(async () => {
+      let found = businesses.find(b => (b as Business & { slug?: string }).slug === cardSlug) ?? null
+      if (!found) {
+        const { data } = await supabase.from('businesses').select('*').eq('slug', cardSlug).maybeSingle()
+        found = (data as Business | null) ?? null
+      }
+      if (!active) return
+      if (found) { setShowProfile(false); setTab('home'); openShop(found) }
+      onCardSlugHandled(!!found)
+    })()
+    return () => { active = false }
+  }, [cardSlug, loading])
+
   async function toggleFavourite(business: Business) {
     const isFav = favouriteIds.has(business.id)
     // Optimistic: the heart changes straight away, and goes back if saving fails.
@@ -3307,6 +3326,18 @@ function AppRoot() {
   // verdict (saved on this phone, per user) is used so the app opens at once.
   const [verdict, setVerdict] = useState<{ uid: string; ok: boolean } | null>(null)
   const [auth, setAuth] = useState<{ mode: 'signIn' | 'signUp'; reason?: string } | null>(null)
+  // A shop's join link tapped on this phone. Older app versions never see it (they open the website page instead).
+  const [cardSlug, setCardSlug] = useState<string | null>(null)
+  useEffect(() => {
+    const take = (url: string | null) => { const slug = cardSlugFromUrl(url); if (slug) setCardSlug(slug) }
+    void Linking.getInitialURL().then(take)
+    const subscription = Linking.addEventListener('url', ({ url }) => take(url))
+    return () => subscription.remove()
+  }, [])
+  const cardSlugHandled = (found: boolean) => {
+    setCardSlug(null)
+    if (!found) showAlert('That card isn’t available', 'The link may be out of date, or the shop may not be taking new members right now.')
+  }
   const [locked, setLocked] = useState(false)
   const [checkingLock, setCheckingLock] = useState(false)
   // The biometric check has run for this user (it is local, so it is quick).
@@ -3436,9 +3467,11 @@ function AppRoot() {
   if (session && locked) {
     return <SafeAreaView style={styles.safe}><View style={styles.lockScreen}><Image source={logo} style={styles.lockLogo} /><Text style={styles.title}>App locked</Text><Text style={styles.description}>Use Face ID, Touch ID or your fingerprint to continue.</Text><Button title="Unlock app" onPress={() => void checkAppLock()} /></View></SafeAreaView>
   }
-  if (session) return <AppHome session={session} />
+  if (session) return <AppHome session={session} cardSlug={cardSlug} onCardSlugHandled={cardSlugHandled} />
   if (auth) return <AuthScreen key={auth.mode + (auth.reason ?? '')} initialMode={auth.mode} reason={auth.reason} onSession={(next) => { setAuth(null); setSession(next) }} onBack={() => { pendingJoin = null; setAuth(null) }} />
   return <GuestHome
+    openSlug={cardSlug}
+    onSlugHandled={cardSlugHandled}
     onJoin={(shop) => { pendingJoin = shop; setAuth({ mode: 'signUp', reason: `One quick account and your ${shop.name} card is yours. We’ll join it for you the moment you’re in.` }) }}
     onSignUp={() => setAuth({ mode: 'signUp' })}
     onSignIn={() => setAuth({ mode: 'signIn' })}
