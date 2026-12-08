@@ -21,7 +21,7 @@ module.exports = function (ctx) {
       [
         'Creating an account. Some features require an account. You must give accurate and complete information and keep it up to date. You can delete your account at any time from your profile settings or by contacting us.',
         'Account security. You are responsible for keeping your login details and any staff PIN confidential and for activity under your account. Tell us promptly if you think someone else has accessed your account. We are not responsible for losses caused by your failure to keep your details secure, except where the law does not allow us to exclude that responsibility.',
-        'Business accounts. Business owner accounts go live on completing onboarding, without a manual approval step. A separate "verified" badge is available on request and is reviewed by our team, but is not required for a shop to operate.',
+        'Business accounts. A business owner account is created when you complete onboarding. We check that shops are real businesses by asking for a proof-of-business document (business verification, explained in the Merchant Agreement and the Privacy Notice). Whether a new shop must pass that check before shoppers can see it is a setting we control and may change: while it is off, a new shop can be shown as soon as onboarding is finished; while it is on, a new shop stays hidden until the check is passed. A passed check earns a "verified" badge. We may hide, suspend or remove a shop at any time if a check fails or we reasonably believe these Terms have been breached.',
       ],
     ]],
     ['4. Using the Service', [

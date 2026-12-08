@@ -6,6 +6,21 @@ The website and native apps link to those public URLs. Owner onboarding emails
 fetch the PDFs from the deployed website, so local regeneration does not update
 already-sent attachments or the live site.
 
+## December 2026 revision (review fixes, not yet published)
+
+Text aligned with what the code does: Privacy Notice section 6C (Groq for review
+replies, owner summaries and coaching, programme builder, owner reports, WhatsApp
+assistant; Firecrawl for owner reports), a retention list in section 7 (only
+periods that exist in code), Ask Whirl distances in 6A, and a Cookie Policy note
+that Sentry is website-only and that the apps use a Settings switch for analytics.
+DPA Annex 2 now lists Groq and explains the verification providers. Terms 3,
+Merchant Agreement 6 and Privacy 6B now say the same thing about when a shop is
+shown (it depends on `business_verification_settings.mode`). The CC0 credit is now
+a small grey line at the end of each PDF; the website JSON still lists it as a
+final section because `LegalDocument.tsx` renders every section. Effective dates
+were NOT changed; set them when publishing. Still open: legal entity name, company
+number and address; retention for other data; liability cap review; solicitor review.
+
 ## 6 October 2026 revision (template rebuild)
 
 All six documents were rebuilt from General Legal's CC0 `legal-templates` repo 

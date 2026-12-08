@@ -102,7 +102,11 @@ async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_
   page.drawLine({ start: { x: MARGIN_L, y }, end: { x: PAGE_W - MARGIN_R, y }, thickness: 0.75, color: rgb(0.85, 0.8, 0.72) });
   y -= 22;
 
-  for (const [heading, items] of sections) {
+  // The CC0 source credit is printed as a small grey line at the end of the
+  // last page, not as a numbered-looking section.
+  const CREDIT_HEADING = 'About this document';
+  const creditTexts = sections.filter(([h]) => h === CREDIT_HEADING).flatMap(([, items]) => items);
+  for (const [heading, items] of sections.filter(([h]) => h !== CREDIT_HEADING)) {
     const first = Array.isArray(items[0]) ? items[0][0] : items[0];
     const firstHeight = wrapText(first, regular, 10.5, CONTENT_W - 24).length * 15;
     ensureSpace(26 + firstHeight);
@@ -113,6 +117,16 @@ async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_
       } else {
         drawParagraph(item);
       }
+    }
+  }
+
+  for (const text of creditTexts) {
+    const lines = wrapText(text, regular, 7.5, CONTENT_W);
+    ensureSpace(lines.length * 10 + 14);
+    y -= 14;
+    for (const line of lines) {
+      page.drawText(line, { x: MARGIN_L, y, size: 7.5, font: regular, color: GREY });
+      y -= 10;
     }
   }
 

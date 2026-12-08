@@ -39,7 +39,7 @@ module.exports = function (ctx) {
       'You may deactivate or cancel your shop at any time from your dashboard, with no minimum term and no cancellation fee. Once deactivated, your shop will no longer be visible to customers and new stamps or rewards can no longer be issued; existing customer records are handled in accordance with our Privacy Notice and Data Processing Addendum.',
     ]],
     ['6. Verification and compliance', [
-      'We may ask you to submit proof-of-business documents to obtain a verified badge, and may review or request further information at any time to ensure shops on the platform are genuine and comply with applicable law. We may decline or revoke a verified badge, or suspend a shop, if we reasonably believe this Agreement or applicable law has been breached.',
+      'We ask you to submit a proof-of-business document so that we can check your shop is a genuine business and, if the check is passed, give it a verified badge. The check uses automated tools and our team, as explained in section 6B of our Privacy Notice, and we may request further information at any time. Whether a new shop must pass this check before shoppers can see it is a setting we control and may change: while it is off, a new shop can be shown as soon as onboarding is finished; while it is on, a new shop stays hidden until the check is passed. We may decline or revoke a verified badge, or hide or suspend a shop, if a check fails or we reasonably believe this Agreement or applicable law has been breached.',
     ]],
     ['7. Branding and intellectual property', [
       `You keep ownership of your shop's name, logo and content you upload. You grant ${COMPANY} a non-exclusive, worldwide, royalty-free licence to host and display this material to customers as part of operating the Service for as long as your shop is active. We and our licensors own the Merchant Services, the platform, its software and documentation. This Agreement does not transfer ownership to you, and you may not copy, reverse-engineer or resell any part of the Merchant Services.`,
@@ -160,9 +160,11 @@ module.exports = function (ctx) {
         'Fidel API: optional card enrolment and transaction matching, to the extent it acts as our Subprocessor (see section 9).',
         'Expo and the mobile platform notification services (Apple and Google): push notification delivery.',
         'Google: maps and location-based features.',
-        'Sentry: technical error monitoring, configured not to receive personal data such as email addresses.',
+        'Sentry: technical error monitoring on our website, configured not to receive personal data such as email addresses.',
+        'Groq, Inc. (United States): AI text generation for Ask Whirl, review replies, shop coaching and dashboard summaries, the programme builder and owner reports (Privacy Notice, sections 6A and 6C). The text it receives can include the review text of a Merchant\'s members and, when a member asks Ask Whirl, that member\'s own progress at the shops they have joined, but never members\' names, email addresses or phone numbers (the WhatsApp assistant, which is not currently open to shoppers, sends the member\'s first name).',
       ],
-      'Optional AI-assisted analytics or research features are provided only where the Merchant actively enables them. We will update this list before changes take effect, as described in section 6.',
+      'Business verification providers. When a shop owner submits a verification document, an AI provider (Google, using Gemini, or Anthropic, using Claude, whichever we have set up), Companies House (register lookup) and, only during trial runs, Groq, Inc. (image comparison) are used (Privacy Notice, section 6B). This concerns the shop owner\'s own verification data, which we handle as controller for our own purposes, not Customer Personal Data handled on the Merchant\'s instructions, so these providers are listed here for transparency and are not Subprocessors under this DPA.',
+      'Which Subprocessors receive data depends on which features are used: Ask Whirl and the AI features above are used where a member or the Merchant uses them (AI review replies are on by default for each shop and can be switched off in the shop\'s settings), and verification applies when a shop owner submits a document. We will update this list before changes take effect, as described in section 6.',
     ]],
     ['About this document', [CREDIT]],
   ];
