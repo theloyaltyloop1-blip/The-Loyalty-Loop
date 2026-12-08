@@ -119,6 +119,12 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-09 - Shopper shop page: calm neutral sheet under the card - LIVE by OTA (commit 85884b1 on main)
+- Changed (`apps/shopper/App.tsx` only): the tabs and their content sit on one plain rounded sheet in the app's normal colours (dark mode aware), no shop wash, pattern or font under the card. The card and backdrop keep the shop's design. Wallet and News became plain rows; tab underline is neutral. Owner said some shop pages looked busy.
+- OTAs (owner's yes, production, `--environment production`, one platform at a time; group IDs): shopper 1.0.3 android `f6baed09-1942-4ca1-bbd4-fc4c375b8e46`, ios `6448e7c7-8d1c-4e15-9f7d-278bd189b356`; 1.0.2 android `929f29fe-f3b2-4109-8bf6-a03665cc7463`, ios `371e1561-0f7a-450d-ad22-821623b91323`; 1.0.1 android `b44edea5-7f4a-48ea-8b92-a9113310b290`, ios `cf5326de-0831-40b1-8a2d-468d87e008b1`. 1.0.4 NOT published. Shows on the second launch.
+- Checks run: `npx tsc --noEmit` passes. NOT checked: bundle contents, nothing seen on a phone or emulator (shopper app cannot run in a browser).
+- Rollback: `update:republish --group <id> --branch production` with the previous groups (tabs entry below).
+- Next: owner looks at a busy shop and a calm shop after the second launch and says what is still wrong (owner).
 ### 2026-12-09 - Shopper shop page tabs (Card, Info, Photos, Reviews) - LIVE by OTA (commit dfb1dde on main); owner still unhappy with busy shop designs
 - Changed (`apps/shopper/App.tsx` only): under the card, a tab row. Card = stamps, rewards, How it works, Wallet/News, classes; Info = map, Directions/Call/socials, hours; Photos = two-column grid; Reviews = rating, write box, list. Tabs with nothing to show are hidden. Replaces the compact-sections version of the entry below.
 - OTAs (owner's yes, production, `--environment production`, one platform at a time; group IDs): shopper 1.0.3 android `dedfee41-910c-40b8-bb7d-d4da61169cbc`, ios `00f1f2c0-cbb0-433a-9fe5-1e2248f3f673`; 1.0.2 android `345f4a57-af28-4712-b059-d22e9356d74d`, ios `1e8e78a5-f4fe-426b-9fbd-4c3fbaf80abf`; 1.0.1 android `02cd8a8c-cd58-46c2-bad5-63d65d818e5a`, ios `bcc95984-0da9-4606-8118-927bc94bfeb8`. 1.0.4 NOT published. Shows on the second launch.
