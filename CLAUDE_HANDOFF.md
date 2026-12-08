@@ -47,6 +47,8 @@ Read this whole file before any work. Rules are in `CLAUDE.md`.
 - Change the GitHub default branch from `apps/web` to `main`.
 - Owner voice line: Twilio number and secrets still to set up (2026-10-18 entry in the archive).
 
+- Apple deadline: from April 2027 App Store Connect rejects uploads built with the iOS 26 SDK (warning ITMS-90725 on shopper 1.0.4 build 21, 2026-12-08). Before then, move the iOS builds to Xcode 27 / iOS 27 SDK (EAS image plus probably an Expo SDK upgrade, both apps). A native-build project; not urgent for 1.0.4.
+
 **Claude, each on the owner's yes**
 - Web CI lint fails on three un-awaited promises: `whirl-kit/whirl.tsx:68`, `owner-command-palette.tsx:45`, `owner-walkthrough.tsx:52`. A clean-up session started on 2026-11-15; its result is not recorded here.
 - Apply migration `20261115120000_typo_tolerant_admin_search.sql` (in the repo, not applied).
