@@ -35,6 +35,7 @@ import {
   LogOut,
   MapPin,
   Plus,
+  Link2,
   QrCode,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -473,6 +474,23 @@ function ShopHome({
           <View style={{ flex: 1 }}>
             <Text style={styles.posterTitle}>QR poster</Text>
             <Text style={styles.posterDetail}>Print it so customers can join</Text>
+          </View>
+          <ChevronRight size={20} color={schemeColor('#1A2138', 'fg')} />
+        </Pressable>
+      ) : null}
+
+      {isOwner ? (
+        <Pressable
+          testID="tour-joinlink-tile"
+          onPress={() => onOpenPage("joinlink")}
+          style={({ pressed }) => [styles.posterRow, pressed && styles.pressed]}
+        >
+          <View style={styles.posterIcon}>
+            <Link2 size={24} color={schemeColor("#fff", 'fg')} strokeWidth={2.2} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.posterTitle}>Share link and button</Text>
+            <Text style={styles.posterDetail}>Bring customers in from your website</Text>
           </View>
           <ChevronRight size={20} color={schemeColor('#1A2138', 'fg')} />
         </Pressable>

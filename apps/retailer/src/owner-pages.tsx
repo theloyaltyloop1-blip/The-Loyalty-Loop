@@ -79,6 +79,7 @@ export type NativeOwnerPage =
   | "tutorial"
   | "verify"
   | "poster"
+  | "joinlink"
   | "help"
   | "closure"
   | "walkpast";
@@ -2503,10 +2504,17 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 // Mirrors apps/web/src/lib/features.ts WHATSAPP_VISIBLE.
 const WHATSAPP_VISIBLE = true;
 
+// The shop's public join page. `src` says where the visitor came from (the website button
+// "web", the poster QR "qr", a shared link "link"); the shop sees the website count.
+// The old /dashboard/shop/<slug> address still works, so printed posters keep working.
+export function cardJoinUrl(slug: string, src: "web" | "qr" | "link"): string {
+  return `${SITE}/card/${slug}?src=${src}`;
+}
+
 export function posterJoinUrl(slug: string, whatsapp: boolean): string {
   return WHATSAPP_VISIBLE && whatsapp
     ? `${SITE}/whatsapp/start?shop=${encodeURIComponent(slug)}`
-    : `${SITE}/dashboard/shop/${slug}`;
+    : cardJoinUrl(slug, "qr");
 }
 
 function PosterPage({ business, onBack, onBusinessChanged, preview = false }: PageProps) {
@@ -2565,7 +2573,7 @@ function PosterPage({ business, onBack, onBusinessChanged, preview = false }: Pa
       <PrimaryButton
         label="Share join link"
         secondary
-        onPress={() => { if (joinUrl) void Share.share({ message: `Join ${business.name} on The Loyalty Loop: ${joinUrl}` }); }}
+        onPress={() => { if (slug) void Share.share({ message: `Join ${business.name} on The Loyalty Loop: ${cardJoinUrl(slug, "link")}` }); }}
       />
 
       {WHATSAPP_VISIBLE ? (
@@ -2584,6 +2592,66 @@ function PosterPage({ business, onBack, onBusinessChanged, preview = false }: Pa
           </Text>
         </Section>
       ) : null}
+    </View>
+  );
+}
+
+// "Share link and button": the shop's join link and the code for a button on its own website.
+// Copying uses the phone's share sheet (it has a Copy action), or press and hold the text.
+function JoinLinkPage({ business, onBack }: PageProps) {
+  const slug = business.slug ?? "";
+  const [webJoins, setWebJoins] = useState<number | null>(null);
+  const link = slug ? cardJoinUrl(slug, "link") : "";
+  const imageHtml = slug
+    ? `<a href="${cardJoinUrl(slug, "web")}" target="_blank" rel="noopener"><img src="${SITE}/embed/join-dark.svg" alt="Join our loyalty card" width="240" height="56"></a>`
+    : "";
+  const scriptHtml = slug ? `<script async src="${SITE}/embed/v1/join.js" data-shop="${slug}"></script>` : "";
+
+  // Joins that came from the website button. Stays hidden until the database can count them.
+  useEffect(() => {
+    let live = true;
+    void supabase
+      .from("memberships")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", business.id)
+      .eq("join_source", "web")
+      .then(({ count, error }) => { if (live) setWebJoins(error ? null : count ?? 0); });
+    return () => { live = false; };
+  }, [business.id]);
+
+  function share(message: string) {
+    void Share.share({ message }).catch(() => showAlert("Couldn’t open sharing", "Please try again."));
+  }
+
+  return (
+    <View>
+      <PageHeader title="Share link and button" eyebrow="Get customers joining online" onBack={onBack} />
+      {webJoins !== null ? (
+        <Section>
+          <Text style={styles.cardTitle}>{webJoins} joined from your website</Text>
+          <Text style={[styles.muted, { marginTop: 6 }]}>People who joined your card through the button on your own website.</Text>
+        </Section>
+      ) : null}
+      <Section>
+        <Text style={styles.cardTitle}>Your join link</Text>
+        <Text style={[styles.muted, { marginTop: 6 }]}>Put it in your Instagram bio, a menu, an email or a message. Visitors create a free account and join your card.</Text>
+        <Text selectable style={[styles.muted, { marginTop: 10, fontWeight: "700" }]}>{link || "Your shop needs to be saved first."}</Text>
+        <View style={{ height: 12 }} />
+        <PrimaryButton label="Share or copy link" onPress={() => { if (link) share(link); }} />
+        <Text style={[styles.muted, { marginTop: 8, textAlign: "center" }]}>Choose Copy in the share sheet to copy it.</Text>
+      </Section>
+      <Section>
+        <Text style={styles.cardTitle}>A button for your website</Text>
+        <Text style={[styles.muted, { marginTop: 6 }]}>Send this to whoever looks after your website and ask them to paste it where the button should go. The image version works on any site builder. It only opens your join page and never sees your customers’ details.</Text>
+        <Text selectable style={[styles.muted, { marginTop: 10 }]}>{imageHtml}</Text>
+        <View style={{ height: 12 }} />
+        <PrimaryButton label="Share button code" secondary onPress={() => { if (imageHtml) share(imageHtml); }} />
+        <Text style={[styles.muted, { marginTop: 14 }]}>If your website allows scripts, you can use this one instead. It adds a button in the same style:</Text>
+        <Text selectable style={[styles.muted, { marginTop: 8 }]}>{scriptHtml}</Text>
+        <View style={{ height: 12 }} />
+        <PrimaryButton label="Share script code" secondary onPress={() => { if (scriptHtml) share(scriptHtml); }} />
+      </Section>
+      <Text style={[styles.muted, { marginTop: 4, textAlign: "center" }]}>On a computer, Grow your shop on the website also shows a preview and a QR code to download.</Text>
     </View>
   );
 }
@@ -2763,6 +2831,7 @@ export function NativeOwnerPageView({
         tutorial: TutorialPage,
         verify: VerifyPage,
         poster: PosterPage,
+        joinlink: JoinLinkPage,
         help: HelpPage,
         closure: ShopClosurePage,
         walkpast: WalkPastPage,

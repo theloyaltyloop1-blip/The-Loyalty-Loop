@@ -64,7 +64,10 @@ export function MobileAppGate() {
     if (onBusinessPage || cameForBusiness) writeSession(BUSINESS_KEY, '1')
   }, [onBusinessPage, cameForBusiness])
 
-  const webOnly = WEB_ONLY_PATHS.some((p) => pathname.startsWith(p))
+  // A visitor who pressed "Join on the web" on a shop's card page signs up or in on the
+  // website too (/signup or /login with next=/card/<shop>), then lands back on the card page.
+  const inCardJoinFlow = (pathname === '/signup' || pathname === '/login') && (new URLSearchParams(search).get('next') ?? '').startsWith('/card/')
+  const webOnly = inCardJoinFlow || WEB_ONLY_PATHS.some((p) => pathname.startsWith(p))
   const show = !!platform && !dismissed && !webOnly
   const app = onBusinessPage || cameForBusiness ? APPS.business : APPS.shopper
   const storeUrl = platform === 'ios' ? app.ios : app.play

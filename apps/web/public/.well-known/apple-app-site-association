@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9QSSA475TR.com.theloyaltyloop.shopper"],
+        "components": [{ "/": "/card/*", "comment": "A shop's join link opens that shop in the shopper app" }]
+      }
+    ]
+  }
+}
