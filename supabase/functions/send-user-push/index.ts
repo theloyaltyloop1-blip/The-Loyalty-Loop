@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { sendPendingPushes } from "../_shared/push.ts";
@@ -17,9 +18,8 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return new Response(JSON.stringify({ error: "missing authorization" }), { status: 401, headers: jsonHeaders });
 
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey());
     const requestSecret = req.headers.get('x-shop-request-secret');
     if (requestSecret) {
       if (!await sameSecret(Deno.env.get('SHOP_REQUEST_NOTIFY_SECRET'), `Bearer ${requestSecret}`)) {
@@ -36,6 +36,9 @@ Deno.serve(async (req) => {
       const result=await sendPendingPushes(store,fetch,item.user_id,item.business_id);
       return Response.json(result,{headers:jsonHeaders});
     }
+    // Signed-in callers only from here on. The shop-request service path above needs no
+    // Authorization header (it sends the secret key on `apikey`).
+    if (!authHeader) return new Response(JSON.stringify({ error: "missing authorization" }), { status: 401, headers: jsonHeaders });
     const { data: { user }, error: authError } = await admin.auth.getUser(authHeader.replace("Bearer ", ""));
     if (authError || !user) return new Response(JSON.stringify({ error: "not authenticated" }), { status: 401, headers: jsonHeaders });
 

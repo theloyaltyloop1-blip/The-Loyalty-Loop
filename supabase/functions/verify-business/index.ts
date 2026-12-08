@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -22,7 +23,7 @@ import {
 // Never log document contents or extracted fields: only ids and decisions.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const COMPANIES_HOUSE_API_KEY = Deno.env.get("COMPANIES_HOUSE_API_KEY");
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");

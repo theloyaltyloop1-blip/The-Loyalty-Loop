@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 // Called by the scan screen while it waits for a customer's payment, so the sale
 // is picked up within seconds instead of at the next scheduled sync. JWT-required;
 // the caller must be allowed to record spend at that shop. Runs the same sync pass
@@ -8,7 +9,7 @@ import { syncConnection } from "../_shared/pos-sync.ts";
 import { posDb } from "../_shared/pos-sync-db.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const cors = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",

@@ -1,3 +1,4 @@
+import { isServiceCaller, secretKey } from "../_shared/supabase-keys.ts";
 // Outreach reply checker. Every 5 minutes (pg_cron) it reads the outreach
 // mailbox over IMAP, read-only, and labels replies from leads with the AI the
 // programme builder already uses (Groq). It never sends anything.
@@ -25,7 +26,7 @@ import PostalMime from "npm:postal-mime@2.4.3";
 import { FAILED, SYSTEM_PROMPT, bouncedAddress, isBounceSender, replyText, snippet, verdictFrom, type Verdict } from "../_shared/outreach-replies-core.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SERVICE_ROLE_KEY = secretKey();
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const SMTP_HOST = (Deno.env.get("OUTREACH_SMTP_HOST") ?? "").trim();
 const IMAP = {
@@ -45,13 +46,6 @@ const corsHeaders = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
-function sameSecret(a: string, b: string) {
-  const x = enc.encode(a), y = enc.encode(b);
-  if (!a || x.length !== y.length) return false;
-  let d = 0;
-  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
-  return d === 0;
-}
 const errText = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 300);
 
 async function all<T>(q: (a: number, b: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
@@ -204,7 +198,7 @@ Deno.serve(async (req) => {
   if (cronSecret) {
     const { data } = await db.rpc("outreach_cron_secret_ok", { _secret: cronSecret });
     if (data === true) caller = "cron";
-  } else if (token && sameSecret(SERVICE_ROLE_KEY, token)) {
+  } else if (isServiceCaller(req)) {
     caller = "admin"; // service role: used for the dry run from a terminal
   } else if (token) {
     const { data: u } = await db.auth.getUser(token);

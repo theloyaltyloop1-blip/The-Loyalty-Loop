@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { SignJWT, importPKCS8 } from "npm:jose@5";
@@ -16,7 +17,7 @@ import { loadWalletExtras, loadWalletTiers, walletProgress } from "../_shared/wa
 // Console for the issuer account that owns GOOGLE_WALLET_ISSUER_ID.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const WALLET_KEY_JSON = Deno.env.get("GOOGLE_WALLET_SERVICE_ACCOUNT_KEY");
 const ISSUER_ID = Deno.env.get("GOOGLE_WALLET_ISSUER_ID") ?? "3388000000023187932";
 
@@ -84,7 +85,7 @@ Deno.serve(async (req: Request) => {
 
     // Client scoped to the caller's own JWT — RLS ensures they can only read
     // their own membership row and businesses they're allowed to see.
-    const userClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const userClient = createClient(SUPABASE_URL, publishableKey(), {
       global: { headers: { Authorization: authHeader } },
     });
     const {

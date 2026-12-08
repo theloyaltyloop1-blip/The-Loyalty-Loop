@@ -1,3 +1,4 @@
+import { isServiceCaller, secretKey } from "../_shared/supabase-keys.ts";
 // Scheduled sync of every connected shop's till sales. Service role only:
 // called by a scheduled job, never by the app.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -5,26 +6,14 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { syncConnection, type PosConnection } from "../_shared/pos-sync.ts";
 import { posDb } from "../_shared/pos-sync-db.ts";
 
-const encoder = new TextEncoder();
-
-function sameSecret(expected: string, received: string): boolean {
-  const left = encoder.encode(expected);
-  const right = encoder.encode(received);
-  if (left.length !== right.length) return false;
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) difference |= left[index] ^ right[index];
-  return difference === 0;
-}
-
 Deno.serve(async (request) => {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const serviceKey = secretKey();
   const syncSecret = request.headers.get("x-sync-secret") ?? "";
   if (request.method !== "POST" || !serviceKey) {
     return new Response(JSON.stringify({ error: "forbidden" }), { status: 403 });
   }
   // Either the service-role key, or the scheduler's secret held in Vault.
-  let authorised = sameSecret(serviceKey, token);
+  let authorised = isServiceCaller(request);
   if (!authorised && syncSecret) {
     const checker = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, { auth: { persistSession: false } });
     const { data } = await checker.rpc("pos_sync_secret_ok", { _secret: syncSecret });

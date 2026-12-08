@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode@1.5.4";
@@ -30,7 +31,7 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const RESEND_FROM_EMAIL = [Deno.env.get("WINBACK_FROM_EMAIL"), Deno.env.get("RESEND_FROM_EMAIL")]
   .find((v) => v && !v.includes("resend.dev")) ?? "The Loyalty Loop <hello@the-loyalty-loop.com>";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const AUTO_CAP = 50; // per shop per day
 const MANUAL_CAP = 100; // per "Send now" press
@@ -344,7 +345,7 @@ Deno.serve(async (req: Request) => {
     const { data: isAdmin } = await admin.rpc("has_role", { _user_id: callerId, _role: "admin" });
     if (business.owner_id !== callerId && !isAdmin) return reply({ error: "forbidden" }, 403);
 
-    const authed = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    const authed = createClient(SUPABASE_URL, publishableKey(), {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false },
     });

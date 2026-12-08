@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isLogout, isStop, LOGGED_OUT_ALREADY, LOGOUT_REPLY, programmeProgressText, progressLine, STOP_REPLY, welcomeBack, type ShopProgress } from "../_shared/whatsapp-messages.ts";
@@ -14,7 +15,7 @@ type MetaChange = { value?: { messages?: MetaMessage[] } };
 type Admin = SupabaseClient<any, "public", any>;
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const VERIFY_TOKEN = Deno.env.get("META_WHATSAPP_VERIFY_TOKEN");
 const APP_SECRET = Deno.env.get("META_WHATSAPP_APP_SECRET");
 const ACCESS_TOKEN = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN");

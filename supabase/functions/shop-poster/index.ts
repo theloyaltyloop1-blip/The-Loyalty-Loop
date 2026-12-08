@@ -1,3 +1,4 @@
+import { secretKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "npm:pdf-lib@1.17.1";
@@ -10,7 +11,7 @@ import QRCode from "npm:qrcode@1.5.4";
 // already shows: name, category, logo and the join link.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const SITE = "https://www.the-loyalty-loop.com";
 // Mirrors apps/web/src/lib/features.ts WHATSAPP_VISIBLE.
 const WHATSAPP_VISIBLE = true;

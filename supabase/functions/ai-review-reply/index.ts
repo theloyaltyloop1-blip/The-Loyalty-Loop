@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { handleReviewReply, type ChatMessage } from "../_shared/review-reply-handler.ts";
@@ -7,7 +8,7 @@ import { handleReviewReply, type ChatMessage } from "../_shared/review-reply-han
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://www.the-loyalty-loop.com",
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
       },
       userIdFromToken: async (token) => (await admin.auth.getUser(token)).data?.user?.id ?? null,
       withinUserLimits: async (header) => {
-        const asUser = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+        const asUser = createClient(SUPABASE_URL, publishableKey(), {
           auth: { persistSession: false },
           global: { headers: { Authorization: header } },
         });

@@ -1,24 +1,13 @@
+import { isServiceCaller } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { CardLinkError, sweepPendingDeletes, sweepOrphanCards } from "../_shared/fidel-cards.ts";
 import { adminClient, cardDb } from "../_shared/fidel-card-http.ts";
 
-const encoder = new TextEncoder();
-
-function sameSecret(expected: string, received: string): boolean {
-  const left = encoder.encode(expected);
-  const right = encoder.encode(received);
-  if (left.length !== right.length) return false;
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) difference |= left[index] ^ right[index];
-  return difference === 0;
-}
-
 // Retries Fidel deletion for unlinked cards. Service role only: called by a
 // scheduled job, never by the app.
 Deno.serve(async (request) => {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (request.method !== "POST" || !serviceKey || !sameSecret(serviceKey, token)) {
+  // Accepts any secret key on `apikey` (new) or the legacy service_role key as Bearer.
+  if (request.method !== "POST" || !isServiceCaller(request)) {
     return new Response(JSON.stringify({ error: "forbidden" }), { status: 403 });
   }
   try {

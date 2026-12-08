@@ -90,3 +90,10 @@ verify_jwt = false
 # Demo Mode reset. Admin only; the handler also checks the admin role.
 [functions.demo-mode-admin]
 verify_jwt = true
+
+# Called by shop-request-notify with the project's secret key on the `apikey` header only
+# (new secret keys are not JWTs, so the platform JWT check cannot accept them). The
+# handler authorises every call itself: the x-shop-request-secret path, or a signed-in
+# user verified with auth.getUser. Signed-in apps still call it with their user session.
+[functions.send-user-push]
+verify_jwt = false

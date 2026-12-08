@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -15,7 +16,7 @@ import { dominantColour, FALLBACK_COLOUR, finalise, parseAiColour, type CardColo
 // The AI only ever returns hex strings, which are validated and contrast-fixed here.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const MODEL = Deno.env.get("CARD_COLOUR_CLAUDE_MODEL") ?? "claude-haiku-4-5";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -78,7 +79,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
-    const authed = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { global: { headers: { Authorization: authHeader } } });
+    const authed = createClient(SUPABASE_URL, publishableKey(), { global: { headers: { Authorization: authHeader } } });
     const { data: userData, error: userErr } = await authed.auth.getUser(authHeader.replace("Bearer ", ""));
     if (userErr || !userData?.user) return reply({ error: "unauthorized" }, 401);
     const callerId = userData.user.id;

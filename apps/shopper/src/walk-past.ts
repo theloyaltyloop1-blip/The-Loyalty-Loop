@@ -55,10 +55,16 @@ export function walkPastSupported() {
   return load() !== null
 }
 
+// A legacy anon key is a JWT and is also sent as the bearer token. A publishable key
+// (sb_publishable_...) is not a JWT and must go on the `apikey` header only.
+function bearerFor(key: string): { Authorization?: string } {
+  return key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}
+}
+
 async function rest(path: string, init?: RequestInit) {
   const res = await fetch(`${URL}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { apikey: ANON, ...bearerFor(ANON), 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   })
   if (!res.ok) throw new Error(`walk-past ${res.status}`)
   return res.json()

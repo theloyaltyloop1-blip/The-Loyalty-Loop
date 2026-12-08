@@ -1,3 +1,4 @@
+import { secretKey, publishableKey } from "../_shared/supabase-keys.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { cleanMessages, designTurn, type ShopContext } from "../_shared/programme-designer.ts";
@@ -14,7 +15,7 @@ import { validateRules, type ProgrammeRules } from "../_shared/programme-rules.t
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_ROLE_KEY = secretKey();
 
 // The live website, plus local previews while developing. The apps send no Origin.
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -44,7 +45,7 @@ Deno.serve(async (req: Request) => {
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const jwt = authHeader.replace("Bearer ", "");
-    const authed = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { global: { headers: { Authorization: authHeader } } });
+    const authed = createClient(SUPABASE_URL, publishableKey(), { global: { headers: { Authorization: authHeader } } });
     const { data: userData, error: userErr } = await authed.auth.getUser(jwt);
     if (userErr || !userData?.user) return reply({ error: "unauthorized" }, 401);
     const callerId = userData.user.id;
