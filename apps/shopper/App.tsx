@@ -1,7 +1,7 @@
 import { CARD_FONTS } from "../../packages/card-design/fonts";
 import { AppSwitch } from "./src/components/AppSwitch";
 import { ShopBackdrop, ShopSkinProvider, shopSkin, skinStyles } from "../../packages/card-design/skin";
-import { PassRow, ShopPass } from "../../packages/card-design/ShopPass";
+import { ShopPass } from "../../packages/card-design/ShopPass";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AppState,
@@ -1758,37 +1758,44 @@ function ShopDetail({
             }
           />
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 20, borderBottomWidth: 0.5, borderBottomColor: skin.ink }}>
+        <ShopSkinProvider value={null}>
+        <View style={{ marginHorizontal: -20, marginTop: 20, marginBottom: -130, paddingHorizontal: 20, paddingBottom: 130, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.background, minHeight: 460 }}>
+        <View style={{ flexDirection: 'row', marginTop: 20, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           {shopTabsAll.map((t) => (
-            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: shopTabShown === t.id }} onPress={() => setShopTab(t.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: shopTabShown === t.id ? skin.accent : 'transparent', marginBottom: -1 }}>
-              <Text numberOfLines={1} style={{ color: skin.ink, opacity: shopTabShown === t.id ? 1 : 0.6, fontSize: 14, fontWeight: shopTabShown === t.id ? '800' : '600' }}>{t.label}</Text>
+            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: shopTabShown === t.id }} onPress={() => setShopTab(t.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: shopTabShown === t.id ? colors.foreground : 'transparent', marginBottom: -1 }}>
+              <Text numberOfLines={1} style={{ color: colors.foreground, opacity: shopTabShown === t.id ? 1 : 0.6, fontSize: 14, fontWeight: shopTabShown === t.id ? '800' : '600' }}>{t.label}</Text>
             </Pressable>
           ))}
         </View>
         {shopTabShown === 'card' ? <>
         {membership && spendShop && membership.redemption_blocked_reason ? (
-          <Text style={[ss.spendHint, { marginTop: 16 }]}>Rewards here are paused for now: a refund or a corrected purchase reduced your spend. They unlock again as you spend.</Text>
+          <Text style={[styles.spendHint, { marginTop: 16 }]}>Rewards here are paused for now: a refund or a corrected purchase reduced your spend. They unlock again as you spend.</Text>
         ) : null}
         {business.birthday_reward_item || business.reward_model === 'stamp_legacy' || business.reward_model === 'points' || !business.reward_model ? (
           <ShopBirthdayCard userId={userId} businessId={business.id} bonus={business.birthday_bonus} item={business.birthday_reward_item} member={!!membership}
             unit={programmeId === 'points' || business.loyalty_type === 'points' ? 'points' : business.loyalty_type === 'tiered' ? 'visits' : 'stamps'} />
         ) : null}
         {membership ? (
-          <View style={{ gap: 12, marginTop: 16 }}>
-            <PassRow skin={skin} icon={<WalletIcon size={20} color={skin.ink} />} label={addingToWallet ? 'Preparing…' : Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} onPress={addingToWallet ? undefined : addToWallet} />
-            <PassRow skin={skin} icon={<BellIcon color={skin.ink} size={20} />} label="News and offers" right={<AppSwitch value={!membership.promos_opted_out} onValueChange={(v) => void setShopNotifications(v)} trackColor={{ true: skin.accent }} />} />
+          <View style={[styles.contactList, { marginTop: 16 }]}>
+            <Pressable accessibilityRole="button" onPress={addingToWallet ? undefined : addToWallet} style={styles.contactRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><WalletIcon size={20} color={colors.foreground} /><Text style={styles.contactLabel}>{addingToWallet ? 'Preparing…' : Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'}</Text></View>
+            </Pressable>
+            <View style={[styles.contactRow, { borderBottomWidth: 0 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><BellIcon color={colors.foreground} size={20} /><Text style={styles.contactLabel}>News and offers</Text></View>
+              <AppSwitch value={!membership.promos_opted_out} onValueChange={(v) => void setShopNotifications(v)} trackColor={{ true: colors.primary }} />
+            </View>
           </View>
         ) : null}
-        {business.description ? <Text style={[ss.description, { marginTop: 20 }]}>{business.description}</Text> : null}
+        {business.description ? <Text style={[styles.description, { marginTop: 20 }]}>{business.description}</Text> : null}
 
         {cardLinking.enabled && cardLinking.linkedShopIds.has(business.id) ? (
           cardLinking.cards.length === 0 ? (
-            <View style={ss.autoEarnCard}>
-              <View style={ss.autoEarnRow}>
+            <View style={styles.autoEarnCard}>
+              <View style={styles.autoEarnRow}>
                 <BoltIcon color={schemeColor("#c77c12", 'fg')} size={16} />
-                <Text style={ss.autoEarnTitle}>Earn automatically here</Text>
+                <Text style={styles.autoEarnTitle}>Earn automatically here</Text>
               </View>
-              <Text style={ss.autoEarnCopy}>Link the card you pay with. When you use it here, your progress updates by itself.</Text>
+              <Text style={styles.autoEarnCopy}>Link the card you pay with. When you use it here, your progress updates by itself.</Text>
               <Button
                 secondary
                 title={cardLinking.stage === 'preparing' ? 'Preparing…' : cardLinking.stage === 'verifying' ? 'Checking your card…' : 'Link a card'}
@@ -1797,9 +1804,9 @@ function ShopDetail({
               />
             </View>
           ) : (
-            <View style={ss.autoEarnChip}>
+            <View style={styles.autoEarnChip}>
               <BoltIcon color={schemeColor("#c77c12", 'fg')} size={14} />
-              <Text style={ss.autoEarnChipText}>Pay with a linked card to earn automatically</Text>
+              <Text style={styles.autoEarnChipText}>Pay with a linked card to earn automatically</Text>
             </View>
           )
         ) : null}
@@ -1817,15 +1824,15 @@ function ShopDetail({
         <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
         </> : null}
         {shopTabShown === 'info' ? <>
-        {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={ss.visitSection}>
-          <Text style={ss.sectionTitle}>Visit</Text>
+        {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={styles.visitSection}>
+          <Text style={styles.sectionTitle}>Visit</Text>
           {mapDestination && hasMapCoordinates ? (
-            <View style={[ss.mapEmbed, { height: 120 }]}>
+            <View style={[styles.mapEmbed, { height: 120 }]}>
               <MapView
                 customMapStyle={QUIET_MAP_STYLE}
                 showsPointsOfInterest={false}
                 provider={PROVIDER_GOOGLE}
-                style={ss.nativeMap}
+                style={styles.nativeMap}
                 initialRegion={{ latitude: business.lat!, longitude: business.lng!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
                 scrollEnabled
                 rotateEnabled={false}
@@ -1834,17 +1841,17 @@ function ShopDetail({
               </MapView>
             </View>
           ) : null}
-          {business.address ? <Text style={ss.mapAddress}>{business.address}</Text> : null}
+          {business.address ? <Text style={styles.mapAddress}>{business.address}</Text> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-            {mapDestination ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>Directions</Text></Pressable> : null}
-            {business.phone ? <Pressable accessibilityRole="link" accessibilityLabel={`Call ${business.phone}`} onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>Call</Text></Pressable> : null}
-            {socialLinks.map((link) => <Pressable key={link.label} accessibilityRole="link" onPress={() => void Linking.openURL(link.url)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>{link.label}</Text></Pressable>)}
+            {mapDestination ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Directions</Text></Pressable> : null}
+            {business.phone ? <Pressable accessibilityRole="link" accessibilityLabel={`Call ${business.phone}`} onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Call</Text></Pressable> : null}
+            {socialLinks.map((link) => <Pressable key={link.label} accessibilityRole="link" onPress={() => void Linking.openURL(link.url)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>{link.label}</Text></Pressable>)}
           </View>
           {business.opening_hours && Object.keys(business.opening_hours).length > 0 ? (
             <View style={{ marginTop: 12 }}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: hoursOpen }} onPress={() => setHoursOpen(v => !v)} style={[ss.contactList, ss.contactRow, { marginTop: 0, borderBottomWidth: 0 }]}>
-                <Text style={ss.contactLabel}>{openStatus(business.opening_hours)?.label || 'Opening hours'}</Text>
-                <Text style={ss.contactValue}>{hoursOpen ? 'Hide hours' : 'See hours'}</Text>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: hoursOpen }} onPress={() => setHoursOpen(v => !v)} style={[styles.contactList, styles.contactRow, { marginTop: 0, borderBottomWidth: 0 }]}>
+                <Text style={styles.contactLabel}>{openStatus(business.opening_hours)?.label || 'Opening hours'}</Text>
+                <Text style={styles.contactValue}>{hoursOpen ? 'Hide hours' : 'See hours'}</Text>
               </Pressable>
               {hoursOpen ? <OpeningHoursList hours={business.opening_hours} /> : null}
             </View>
@@ -1853,11 +1860,11 @@ function ShopDetail({
 
         </> : null}
         {shopTabShown === 'photos' ? <>
-        {membership && gallery.length > 0 && <View style={ss.gallerySection}>
-          <View style={ss.galleryHeading}><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
+        {membership && gallery.length > 0 && <View style={styles.gallerySection}>
+          <View style={styles.galleryHeading}><Text style={styles.sectionTitle}>From the shop</Text><Text style={styles.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
-            {gallery.map((photo) => <View key={photo.id} style={[ss.shortCard, { width: (Dimensions.get('window').width - 52) / 2, height: 220, borderRadius: 18 }]}>
-              <Image source={{ uri: photo.url }} style={ss.shortImage} resizeMode="cover" />
+            {gallery.map((photo) => <View key={photo.id} style={[styles.shortCard, { width: (Dimensions.get('window').width - 52) / 2, height: 220, borderRadius: 18 }]}>
+              <Image source={{ uri: photo.url }} style={styles.shortImage} resizeMode="cover" />
             </View>)}
           </View>
         </View>}
@@ -1866,20 +1873,20 @@ function ShopDetail({
         <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
 
         {shopTabShown === 'reviews' ? <>
-        <View style={ss.reviewsSection}>
+        <View style={styles.reviewsSection}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <Text style={ss.sectionTitle}>Reviews{reviews.length ? ` · ${pageRating ? `${pageRating} ★ ` : ''}(${reviews.length})` : ''}</Text>
-            {membership ? <Pressable accessibilityRole="button" onPress={() => setComposerOpen(v => !v)} style={({ pressed }) => [ss.directionsButton, { marginTop: 0, paddingVertical: 8 }, pressed && ss.pressed]}><Text style={ss.directionsButtonText}>{composerOpen ? 'Close' : myReview ? 'Edit yours' : 'Write a review'}</Text></Pressable> : null}
+            <Text style={styles.sectionTitle}>Reviews{reviews.length ? ` · ${pageRating ? `${pageRating} ★ ` : ''}(${reviews.length})` : ''}</Text>
+            {membership ? <Pressable accessibilityRole="button" onPress={() => setComposerOpen(v => !v)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0, paddingVertical: 8 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>{composerOpen ? 'Close' : myReview ? 'Edit yours' : 'Write a review'}</Text></Pressable> : null}
           </View>
           {!membership ? (
-            <Text style={ss.reviewHint}>Join this loyalty card to share your experience.</Text>
+            <Text style={styles.reviewHint}>Join this loyalty card to share your experience.</Text>
           ) : !composerOpen ? null : (
-            <View style={ss.reviewComposer}>
-              <Text style={ss.reviewComposerTitle}>{myReview ? 'Update your review' : 'Share your experience'}</Text>
-              <View style={ss.starRow}>
+            <View style={styles.reviewComposer}>
+              <Text style={styles.reviewComposerTitle}>{myReview ? 'Update your review' : 'Share your experience'}</Text>
+              <View style={styles.starRow}>
                 {[1, 2, 3, 4, 5].map((rating) => (
-                  <Pressable key={rating} accessibilityRole="button" accessibilityLabel={`${rating} ${rating === 1 ? 'star' : 'stars'}`} accessibilityState={{ selected: rating === reviewRating }} onPress={() => setReviewRating(rating)} hitSlop={8} style={ss.starButton}>
-                    <Text style={[ss.star, rating <= reviewRating && ss.starSelected]}>★</Text>
+                  <Pressable key={rating} accessibilityRole="button" accessibilityLabel={`${rating} ${rating === 1 ? 'star' : 'stars'}`} accessibilityState={{ selected: rating === reviewRating }} onPress={() => setReviewRating(rating)} hitSlop={8} style={styles.starButton}>
+                    <Text style={[styles.star, rating <= reviewRating && styles.starSelected]}>★</Text>
                   </Pressable>
                 ))}
               </View>
@@ -1891,51 +1898,53 @@ function ShopDetail({
                 placeholderTextColor="#6F6B64"
                 multiline
                 maxLength={2000}
-                style={[ss.reviewInput, { color: '#1A2138' }]}
+                style={[styles.reviewInput, { color: '#1A2138' }]}
               />
               <Button title={savingReview ? 'Saving…' : myReview ? 'Update review' : 'Post review'} onPress={saveReview} disabled={savingReview} />
-              {myReview && <Pressable onPress={deleteReview} disabled={savingReview}><Text style={ss.deleteReview}>Delete review</Text></Pressable>}
+              {myReview && <Pressable onPress={deleteReview} disabled={savingReview}><Text style={styles.deleteReview}>Delete review</Text></Pressable>}
             </View>
           )}
 
           {reviewsLoading ? (
             <WhirlSpinner size={28} style={{ marginTop: 20 }} />
           ) : reviews.length === 0 ? (
-            <Text style={ss.reviewHint}>Be the first to review this shop.</Text>
+            <Text style={styles.reviewHint}>Be the first to review this shop.</Text>
           ) : (
-            <View style={ss.reviewList}>
+            <View style={styles.reviewList}>
               {(allReviews ? reviews : reviews.slice(0, 2)).map((review) => (
-                <View key={review.id} style={ss.reviewItem}>
-                  <View style={ss.reviewHeaderRow}>
-                    <Text style={ss.reviewAuthor}>{review.user_id === userId ? 'You' : 'Neighbour'}</Text>
-                    <Text style={ss.reviewDate}>{new Date(review.created_at).toLocaleDateString()}</Text>
+                <View key={review.id} style={styles.reviewItem}>
+                  <View style={styles.reviewHeaderRow}>
+                    <Text style={styles.reviewAuthor}>{review.user_id === userId ? 'You' : 'Neighbour'}</Text>
+                    <Text style={styles.reviewDate}>{new Date(review.created_at).toLocaleDateString()}</Text>
                   </View>
-                  <Text style={ss.reviewStars}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</Text>
-                  {!!review.body && <Text style={ss.reviewBody}>{review.body}</Text>}
+                  <Text style={styles.reviewStars}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</Text>
+                  {!!review.body && <Text style={styles.reviewBody}>{review.body}</Text>}
                   {reviewReply(review) && (
-                    <View style={[ss.reviewReply, { borderLeftColor: business.brand_color || colors.primary }]}>
-                      <Text style={ss.reviewReplyTitle}>Reply from {business.name}</Text>
-                      <Text style={ss.reviewBody}>{reviewReply(review)?.body}</Text>
+                    <View style={[styles.reviewReply, { borderLeftColor: business.brand_color || colors.primary }]}>
+                      <Text style={styles.reviewReplyTitle}>Reply from {business.name}</Text>
+                      <Text style={styles.reviewBody}>{reviewReply(review)?.body}</Text>
                     </View>
                   )}
                   {review.user_id !== userId && (
-                    <View style={ss.reviewModRow}>
-                      <Pressable accessibilityRole="button" onPress={() => reportReview(review)} style={ss.reviewModButton}>
-                        <Text style={ss.reviewModLink}>Report</Text>
+                    <View style={styles.reviewModRow}>
+                      <Pressable accessibilityRole="button" onPress={() => reportReview(review)} style={styles.reviewModButton}>
+                        <Text style={styles.reviewModLink}>Report</Text>
                       </Pressable>
-                      <Text style={ss.reviewModDot}>·</Text>
-                      <Pressable accessibilityRole="button" onPress={() => blockAuthor(review)} style={ss.reviewModButton}>
-                        <Text style={ss.reviewModLink}>Block this person</Text>
+                      <Text style={styles.reviewModDot}>·</Text>
+                      <Pressable accessibilityRole="button" onPress={() => blockAuthor(review)} style={styles.reviewModButton}>
+                        <Text style={styles.reviewModLink}>Block this person</Text>
                       </Pressable>
                     </View>
                   )}
                 </View>
               ))}
-              {reviews.length > 2 ? <Pressable accessibilityRole="button" onPress={() => setAllReviews(v => !v)}><Text style={ss.directionsButtonText}>{allReviews ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}</Text></Pressable> : null}
+              {reviews.length > 2 ? <Pressable accessibilityRole="button" onPress={() => setAllReviews(v => !v)}><Text style={styles.directionsButtonText}>{allReviews ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}</Text></Pressable> : null}
             </View>
           )}
         </View>
         </> : null}
+        </View>
+        </ShopSkinProvider>
       </KeyboardAwareScrollView>
       <ReceiptPrinter
         receipt={receipt}
