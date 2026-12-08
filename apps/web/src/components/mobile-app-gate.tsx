@@ -16,7 +16,7 @@ import { LoopMark } from '@/components/loop-mark'
 const DISMISS_KEY = 'loyalty-loop-stay-on-web'
 const REDIRECTED_KEY = 'loyalty-loop-store-redirected'
 const REDIRECT_DELAY_MS = 1600
-const WEB_ONLY_PATHS = ['/auth/', '/reset-password', '/forgot-password', '/access', '/whatsapp', '/unsubscribe', '/legal/', '/card/', '/developer']
+const WEB_ONLY_PATHS = ['/auth/', '/reset-password', '/forgot-password', '/access', '/whatsapp', '/unsubscribe', '/legal/']
 const BUSINESS_PATHS = ['/owner', '/join', '/signup/owner']
 
 const BUSINESS_KEY = 'loyalty-loop-came-for-business'
@@ -64,10 +64,7 @@ export function MobileAppGate() {
     if (onBusinessPage || cameForBusiness) writeSession(BUSINESS_KEY, '1')
   }, [onBusinessPage, cameForBusiness])
 
-  // A visitor who pressed "Join on the web" on a shop's card page signs up or in on the
-  // website too (/signup or /login with next=/card/<shop>), then lands back on the card page.
-  const inCardJoinFlow = (pathname === '/signup' || pathname === '/login') && (new URLSearchParams(search).get('next') ?? '').startsWith('/card/')
-  const webOnly = inCardJoinFlow || WEB_ONLY_PATHS.some((p) => pathname.startsWith(p))
+  const webOnly = WEB_ONLY_PATHS.some((p) => pathname.startsWith(p))
   const show = !!platform && !dismissed && !webOnly
   const app = onBusinessPage || cameForBusiness ? APPS.business : APPS.shopper
   const storeUrl = platform === 'ios' ? app.ios : app.play

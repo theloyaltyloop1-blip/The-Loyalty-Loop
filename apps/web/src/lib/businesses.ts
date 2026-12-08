@@ -341,33 +341,6 @@ export async function joinBusiness(userId: string, businessId: string): Promise<
   return data as Membership
 }
 
-/** Join from a shop's card page (`/card/<slug>?src=...`). Unlike joinBusiness this is a
- *  plain insert, so `join_source` is written once, when the membership is first made, and
- *  a member who joins again keeps their original row (and its source) untouched.
- *  If the database does not have the `join_source` column yet, it joins without it. */
-export async function joinBusinessFromCard(userId: string, businessId: string, source: string): Promise<Membership> {
-  const { data: authData, error: authError } = await supabase.auth.getUser()
-  if (authError || !authData.user || authData.user.id !== userId) {
-    throw new Error('Your session has expired. Please sign in again, then try joining this card.')
-  }
-  const existing = await fetchMembership(userId, businessId)
-  if (existing) return existing
-  const attempt = (row: Record<string, string>) => supabase.from('memberships').insert(row).select().single()
-  let { data, error } = await attempt({ user_id: userId, business_id: businessId, join_source: source })
-  if (error && /join_source/i.test(error.message + (error.details ?? ''))) {
-    ;({ data, error } = await attempt({ user_id: userId, business_id: businessId }))
-  }
-  if (error) {
-    // Joined in another tab a moment ago (unique user and shop): that membership is the answer.
-    if (error.code === '23505') {
-      const again = await fetchMembership(userId, businessId)
-      if (again) return again
-    }
-    throw error
-  }
-  return data as Membership
-}
-
 /** The shop's membership levels, lowest first. Public to signed-in customers. */
 export async function fetchMembershipTiers(businessId: string): Promise<MembershipTier[]> {
   const { data, error } = await supabase

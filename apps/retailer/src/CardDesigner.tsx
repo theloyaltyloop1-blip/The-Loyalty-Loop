@@ -1,13 +1,11 @@
 import { WhirlProgress, WhirlSpinner } from '../../../packages/whirl/native'
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { ArrowLeft } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { LoyaltyCard } from "../../../packages/card-design/LoyaltyCard";
 import {
@@ -26,7 +24,6 @@ import {
 import { supabase } from "./supabase";
 import { showAlert } from "./components/AppAlert";
 import { ColourPickerField } from "./components/ColourWheel";
-import { KeyboardAwareScrollView } from "./components/KeyboardAware";
 import { schemeColor, themed } from "@loyalty-loop/design-tokens"
 
 type Shop = {
@@ -38,11 +35,6 @@ type Shop = {
   loyalty_type?: string;
   reward_model?: string;
 };
-type Tab = "start" | "look" | "card" | "images";
-// The pinned preview shows the real card at its phone width, scaled down so it stays small.
-const PREVIEW_W = 340;
-const PREVIEW_SCALE = 0.62;
-
 function Choices<T extends string>({
   title,
   values,
@@ -86,16 +78,11 @@ export function CardDesigner({
   onSaved,
   preview = false,
   onStateChange,
-  onBack,
-  imagesContent,
 }: {
   business: Shop;
   onSaved: () => Promise<void>;
   preview?: boolean;
   onStateChange?: (dirty: boolean, busy: boolean) => void;
-  onBack: () => void;
-  /** Storefront preview, logo and cover sections: shown on the Images tab. */
-  imagesContent?: ReactNode;
 }) {
   const stamps =
     business.reward_model !== "spend_threshold" &&
@@ -118,9 +105,7 @@ export function CardDesigner({
     [uploading, setUploading] = useState(false),
     [replay, setReplay] = useState(0),
     [suggestion, setSuggestion] = useState<CardDesign | null>(null),
-    [designing, setDesigning] = useState(false),
-    [tab, setTab] = useState<Tab>("start"),
-    [previewH, setPreviewH] = useState(240);
+    [designing, setDesigning] = useState(false);
   const pendingUpload = useRef<string | null>(null);
   const mounted = useRef(true);
   const set = <K extends keyof CardDesign>(key: K, value: CardDesign[K]) =>
@@ -285,335 +270,254 @@ export function CardDesigner({
       ],
     );
   }
-  const designerTabs: { id: Tab; label: string }[] = [
-    { id: "start", label: "Start" },
-    { id: "look", label: "Look" },
-    { id: "card", label: "Card" },
-    ...(imagesContent ? [{ id: "images" as Tab, label: "Images" }] : []),
-  ];
   return (
     <View style={s.root}>
-      <View style={s.pinned}>
-        <View style={s.topRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={onBack}
-            style={s.back}
-          >
-            <ArrowLeft size={21} color={schemeColor("#1A2138", "fg")} />
-          </Pressable>
-          <Text style={s.title} numberOfLines={1}>Your shop design</Text>
-        </View>
-        <View style={s.previewPanel}>
-          <View style={{ width: PREVIEW_W * PREVIEW_SCALE, height: previewH * PREVIEW_SCALE, overflow: "hidden", borderRadius: 14 }}>
-            <View
-              style={{ position: "absolute", top: 0, left: 0, width: PREVIEW_W, transform: [{ scale: PREVIEW_SCALE }], transformOrigin: "top left" }}
-              pointerEvents="none"
-              onLayout={(e) => setPreviewH(e.nativeEvent.layout.height)}
-            >
-              <LoyaltyCard
-                key={replay}
-                shop={{ ...business, card_design: draft }}
-                value={4}
-                target={10}
-                label={stamps ? "4 of 10 stamps" : "Preview of your progress"}
-                reward="Sample progress"
-                stamps={stamps}
-                animate
-              />
-            </View>
-          </View>
-          <View style={s.previewSide}>
-            <Text style={s.previewLabel}>Live preview</Text>
-            <Text style={s.previewHint}>Changes show here as you make them.</Text>
-            <Pressable accessibilityRole="button" onPress={() => setReplay((n) => n + 1)} style={s.replay}>
-              <Text style={s.replayText}>Replay opening</Text>
-            </Pressable>
-          </View>
-        </View>
-        <View accessibilityRole="tablist" style={s.tabs}>
-          {designerTabs.map((tb) => (
-            <Pressable
-              key={tb.id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === tb.id }}
-              onPress={() => setTab(tb.id)}
-              style={[s.tab, tab === tb.id && s.tabOn]}
-            >
-              <Text style={[s.tabText, tab === tb.id && s.selectedText]}>{tb.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      <KeyboardAwareScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={s.body}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+      <Text style={s.title}>Design your card</Text>
+      <Text style={s.copy}>
+        Make it feel like walking into your shop. Start with a template, then
+        make it yours.
+      </Text>
+      <LoyaltyCard
+        key={replay}
+        shop={{ ...business, card_design: draft }}
+        value={4}
+        target={10}
+        label={stamps ? "4 of 10 stamps" : "Preview of your progress"}
+        reward="Sample progress · your reward rules stay the same"
+        stamps={stamps}
+        animate
+      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setReplay((n) => n + 1)}
+        style={s.link}
       >
-        {tab === "start" && (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              disabled={locked || designing}
-              onPress={() => void designForMe()}
-              style={[s.hero, (locked || designing) && { opacity: 0.6 }]}
-            >
-              <Text style={s.heroText}>
-                {designing ? "Designing your card..." : suggestion ? "Try another design" : "Design it for me"}
-              </Text>
-            </Pressable>
-            {designing ? <WhirlProgress label="Designing your card" height={8} /> : null}
-            {suggestion && (
-              <View style={s.suggestion}>
-                <Text style={s.label}>Here is a design for you</Text>
-                <LoyaltyCard
-                  shop={{ ...business, card_design: suggestion }}
-                  value={4}
-                  target={10}
-                  label={stamps ? "4 of 10 stamps" : "Preview of your progress"}
-                  reward="Sample progress"
-                  stamps={stamps}
-                  animate
-                />
-                <View style={s.choices}>
-                  <Pressable accessibilityRole="button" disabled={locked} onPress={() => void save(suggestion)} style={[s.chip, s.selected]}>
-                    <Text style={[s.chipText, s.selectedText]}>Save this design</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" disabled={locked} onPress={() => { setDraft(suggestion); setSuggestion(null); }} style={s.chip}>
-                    <Text style={s.chipText}>Tweak it</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" disabled={locked} onPress={() => setSuggestion(null)} style={s.chip}>
-                    <Text style={s.chipText}>No thanks</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-            <Text style={s.label}>Or start from a template</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.templateRow}>
-              {TEMPLATES.map((t) => (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={locked}
-                  key={t.name}
-                  accessibilityLabel={t.name}
-                  onPress={() => setDraft(designForProgress({ ...t.design, photo: draft.photo }, stamps))}
-                  style={s.template}
-                >
-                  <View style={{ height: 96, width: 124, overflow: "hidden", borderRadius: 8 }} pointerEvents="none">
-                    <View
-                      style={{ position: "absolute", top: 0, left: 0, width: 310, transform: [{ scale: 0.4 }], transformOrigin: "top left" }}
-                    >
-                      <LoyaltyCard
-                        shop={{ ...business, card_design: designForProgress(t.design, stamps) }}
-                        value={4}
-                        target={10}
-                        label="4 / 10"
-                        reward={t.name}
-                        stamps={stamps}
-                        compact
-                      />
-                    </View>
-                  </View>
-                  <Text style={s.chipText}>{t.name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        )}
-        {tab === "look" && (
-          <>
-            <Choices
-              title="Background"
-              values={BACKGROUNDS}
-              value={draft.background}
-              onChange={(v) => set("background", v)}
-              disabled={locked}
-            />
-            {draft.background === "photo" && (
-              <View style={s.group}>
-                <Text style={s.copy}>
-                  Use a clear photo you own. JPEG, PNG or WebP, 640 × 360 pixels
-                  minimum, up to 5 MB. Keep it suitable for everyone.
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={locked}
-                  onPress={() => void photo()}
-                  style={s.chip}
-                >
-                  <Text style={s.chipText}>
-                    {uploading ? "Uploading…" : draft.photo ? "Replace photo" : "Choose photo"}
-                  </Text>
-                </Pressable>
-                {uploading ? <WhirlProgress label="Uploading photo" height={8} style={{ marginTop: 8 }} /> : null}
-                {draft.photo && (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={locked}
-                    onPress={() => setDraft((d) => ({ ...d, photo: null, background: "solid" }))}
-                  >
-                    <Text style={s.linkText}>Remove photo</Text>
-                  </Pressable>
-                )}
-              </View>
-            )}
-            <View style={s.choices}>
-              {(["color", "secondary"] as const).map((key) => (
-                <ColourPickerField
-                  key={key}
-                  label={key === "color" ? "Card colour" : "Gradient colour"}
-                  value={draft[key]}
-                  onChange={(v) => set(key, v)}
-                  disabled={locked}
-                />
-              ))}
-            </View>
-            <Text style={s.hint}>Text switches between light and dark by itself to stay readable.</Text>
-            <Choices
-              title="Typography"
-              values={TYPEFACES}
-              value={draft.font}
-              onChange={(v) => set("font", v)}
-              disabled={locked}
-            />
-          </>
-        )}
-        {tab === "card" && (
-          <>
-            <Choices
-              title="Stamp icon"
-              values={ICONS}
-              value={draft.icon}
-              onChange={(v) => set("icon", v)}
-              disabled={locked}
-            />
-            <Choices
-              title="Layout"
-              values={stamps ? LAYOUTS : (["ring", "jar", "bar"] as const)}
-              value={draft.layout}
-              onChange={(v) => set("layout", v)}
-              disabled={locked}
-            />
-            {!stamps && (
-              <Text style={s.hint}>Your programme uses continuous progress, so only the ring, jar and bar are offered.</Text>
-            )}
-            <Choices
-              title="Logo position"
-              values={POSITIONS}
-              value={draft.logoPosition}
-              onChange={(v) => set("logoPosition", v)}
-              disabled={locked}
-            />
-            <Choices
-              title="When the card opens"
-              values={ENTRANCES}
-              value={draft.entrance}
-              onChange={(v) => set("entrance", v)}
-              disabled={locked}
-            />
-            <Text style={s.hint}>
-              Opening effects respect the customer's reduced-motion setting. Apple and Google Wallet keep their own
-              layouts; this design is for the in-app card.
-            </Text>
-          </>
-        )}
-        {tab === "images" && imagesContent}
-      </KeyboardAwareScrollView>
-      <View style={s.saveBar}>
-        {dirty && (
-          <Pressable accessibilityRole="button" disabled={locked} onPress={reset} style={s.discard}>
-            <Text style={s.linkText}>Discard</Text>
-          </Pressable>
-        )}
+        <Text style={s.linkText}>Replay opening</Text>
+      </Pressable>
+      <View style={s.group}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: locked || !dirty, busy }}
-          disabled={locked || !dirty}
-          onPress={() => void save()}
-          style={[s.save, { flex: 1 }, (locked || !dirty) && { opacity: 0.5 }]}
+          disabled={locked || designing}
+          onPress={() => void designForMe()}
+          style={[s.chip, s.selected]}
         >
-          {busy ? (
-            <WhirlSpinner size={20} color={schemeColor("#FFFFFF", "fg")} />
-          ) : (
-            <Text style={s.saveText}>{dirty ? "Save card design" : "Design saved"}</Text>
-          )}
+          <Text style={[s.chipText, s.selectedText]}>
+            {designing ? "Designing your card..." : suggestion ? "Try another design" : "Design it for me"}
+          </Text>
         </Pressable>
+        {designing ? <WhirlProgress label="Designing your card" height={8} style={{ marginTop: 8 }} /> : null}
+        {suggestion && (
+          <View style={{ gap: 8, marginTop: 8 }}>
+            <Text style={s.label}>Here is a design for you</Text>
+            <LoyaltyCard
+              shop={{ ...business, card_design: suggestion }}
+              value={4}
+              target={10}
+              label={stamps ? "4 of 10 stamps" : "Preview of your progress"}
+              reward="Sample progress · your reward rules stay the same"
+              stamps={stamps}
+              animate
+            />
+            <View style={s.choices}>
+              <Pressable accessibilityRole="button" disabled={locked} onPress={() => void save(suggestion)} style={[s.chip, s.selected]}>
+                <Text style={[s.chipText, s.selectedText]}>Save this design</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={locked} onPress={() => { setDraft(suggestion); setSuggestion(null); }} style={s.chip}>
+                <Text style={s.chipText}>Tweak it</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={locked} onPress={() => setSuggestion(null)} style={s.chip}>
+                <Text style={s.chipText}>No thanks</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
       </View>
+      <Text style={s.label}>Start with a template</Text>
+      <View style={s.choices}>
+        {TEMPLATES.map((t) => (
+          <Pressable
+            accessibilityRole="button"
+            disabled={locked}
+            key={t.name}
+            accessibilityLabel={t.name}
+            onPress={() =>
+              setDraft(
+                designForProgress({ ...t.design, photo: draft.photo }, stamps),
+              )
+            }
+            style={s.template}
+          >
+            <View
+              style={{
+                height: 96,
+                width: 124,
+                overflow: "hidden",
+                borderRadius: 8,
+              }}
+              pointerEvents="none"
+            >
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: 310,
+                  transform: [{ scale: 0.4 }],
+                  transformOrigin: "top left",
+                }}
+              >
+                <LoyaltyCard
+                  shop={{
+                    ...business,
+                    card_design: designForProgress(t.design, stamps),
+                  }}
+                  value={4}
+                  target={10}
+                  label="4 / 10"
+                  reward={t.name}
+                  stamps={stamps}
+                  compact
+                />
+              </View>
+            </View>
+            <Text style={s.chipText}>{t.name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Choices
+        title="Background"
+        values={BACKGROUNDS}
+        value={draft.background}
+        onChange={(v) => set("background", v)}
+        disabled={locked}
+      />
+      {draft.background === "photo" && (
+        <View style={s.group}>
+          <Text style={s.copy}>
+            Use a clear photo you own. JPEG, PNG or WebP, 640 × 360 pixels
+            minimum, up to 5 MB. Keep it suitable for everyone.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={locked}
+            onPress={() => void photo()}
+            style={s.chip}
+          >
+            <Text style={s.chipText}>
+              {uploading
+                ? "Uploading…"
+                : draft.photo
+                  ? "Replace photo"
+                  : "Choose photo"}
+            </Text>
+          </Pressable>
+          {uploading ? <WhirlProgress label="Uploading photo" height={8} style={{ marginTop: 8 }} /> : null}
+          {draft.photo && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={locked}
+              onPress={() =>
+                setDraft((d) => ({ ...d, photo: null, background: "solid" }))
+              }
+            >
+              <Text style={s.linkText}>Remove photo</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      <View style={s.choices}>
+        {(["color", "secondary"] as const).map((key) => (
+          <ColourPickerField
+            key={key}
+            label={key === "color" ? "Card colour" : "Gradient colour"}
+            value={draft[key]}
+            onChange={(v) => set(key, v)}
+            disabled={locked}
+          />
+        ))}
+      </View>
+      <Text style={s.copy}>
+        Text automatically switches between light and dark to stay readable.
+      </Text>
+      <Choices
+        title="Stamp icon"
+        values={ICONS}
+        value={draft.icon}
+        onChange={(v) => set("icon", v)}
+        disabled={locked}
+      />
+      <Choices
+        title="Typography"
+        values={TYPEFACES}
+        value={draft.font}
+        onChange={(v) => set("font", v)}
+        disabled={locked}
+      />
+      <Choices
+        title="Layout"
+        values={stamps ? LAYOUTS : (["ring", "jar", "bar"] as const)}
+        value={draft.layout}
+        onChange={(v) => set("layout", v)}
+        disabled={locked}
+      />
+      {!stamps && (
+        <Text style={s.copy}>
+          Your programme uses continuous progress. The ring, filling jar and bar
+          show that without inventing stamps.
+        </Text>
+      )}
+      <Choices
+        title="Logo position"
+        values={POSITIONS}
+        value={draft.logoPosition}
+        onChange={(v) => set("logoPosition", v)}
+        disabled={locked}
+      />
+      <Choices
+        title="When the card opens"
+        values={ENTRANCES}
+        value={draft.entrance}
+        onChange={(v) => set("entrance", v)}
+        disabled={locked}
+      />
+      <Text style={s.copy}>
+        Opening effects respect the customer's reduced-motion setting. Apple and
+        Google Wallet keep their own layouts; this design is for the in-app
+        card.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: locked || !dirty, busy }}
+        disabled={locked || !dirty}
+        onPress={() => void save()}
+        style={[s.save, (locked || !dirty) && { opacity: 0.5 }]}
+      >
+        {busy ? (
+          <WhirlSpinner size={20} color={schemeColor("#FFFFFF", 'fg')} />
+        ) : (
+          <Text style={s.saveText}>
+            {dirty ? "Save card design" : "Design saved"}
+          </Text>
+        )}
+      </Pressable>
+      {dirty && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={locked}
+          onPress={reset}
+          style={s.link}
+        >
+          <Text style={s.linkText}>Discard changes</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 const s = themed(() => StyleSheet.create({
-  root: { flex: 1 },
-  pinned: { gap: 10, paddingBottom: 10 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  back: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
-    borderWidth: 1.5,
-    borderColor: schemeColor("#3A3A3A", "border"),
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: schemeColor("#FCFCFA", "bg"),
-  },
-  previewPanel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 10,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: schemeColor("#3A3A3A", "border"),
-    backgroundColor: schemeColor("#F7D9CB", "bg"),
-  },
-  previewSide: { flex: 1, gap: 4 },
-  previewLabel: { fontSize: 15, fontWeight: "800", color: schemeColor("#1A2138", "fg") },
-  previewHint: { fontSize: 12, lineHeight: 16, color: schemeColor("#35443D", "fg") },
-  replay: {
-    minHeight: 40,
-    marginTop: 4,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: schemeColor("#3A3A3A", "border"),
-    backgroundColor: schemeColor("#FCFCFA", "bg"),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  replayText: { fontSize: 13, fontWeight: "700", color: schemeColor("#1A2138", "fg") },
-  tabs: {
-    flexDirection: "row",
-    gap: 4,
-    padding: 4,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: schemeColor("#3A3A3A", "border"),
-    backgroundColor: schemeColor("#F8EAD8", "bg"),
-  },
-  tab: { flex: 1, minHeight: 44, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  tabOn: { backgroundColor: schemeColor("#2B3A67", "bg") },
-  tabText: { fontSize: 15, fontWeight: "700", color: schemeColor("#1A2138", "fg") },
-  body: { gap: 16, paddingTop: 4, paddingBottom: 16 },
-  hint: { color: schemeColor("#35443D", "fg"), fontSize: 13, lineHeight: 19 },
-  hero: {
-    minHeight: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    borderColor: schemeColor("#3A3A3A", "border"),
-    backgroundColor: schemeColor("#2B3A67", "bg"),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroText: { fontSize: 17, fontWeight: "800", color: schemeColor("#FFFFFF", "fg") },
-  suggestion: { gap: 10 },
-  templateRow: { gap: 10, paddingRight: 8 },
-  saveBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 10, paddingBottom: 8 },
-  discard: { minHeight: 50, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  root: { gap: 16, marginBottom: 28 },
   title: {
-    flex: 1,
     fontFamily: "BricolageGrotesque_700Bold",
-    fontSize: 26,
+    fontSize: 30,
     color: schemeColor("#1A2138", 'fg'),
   },
   copy: { color: schemeColor("#35443D", 'fg'), fontSize: 15, lineHeight: 22 },

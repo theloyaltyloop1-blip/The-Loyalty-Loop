@@ -1,7 +1,6 @@
-// A visitor sent to sign in or sign up from a shop page, or from a shop's join card
-// (/card/<slug>), goes back there. Only those two page types are accepted, so a crafted
-// link cannot send people elsewhere.
-const SHOP_NEXT = /^\/(?:dashboard\/shop|card)\/[a-z0-9-]{1,100}$/i
+// A visitor sent to sign in or sign up from a shop page goes back to that shop.
+// Only shop pages are accepted, so a crafted link cannot send people elsewhere.
+const SHOP_NEXT = /^\/dashboard\/shop\/[a-z0-9-]{1,100}$/i
 
 // OAuth and email-code sign-up leave the page and come back through
 // /auth/callback, so the destination is kept for the tab in sessionStorage.

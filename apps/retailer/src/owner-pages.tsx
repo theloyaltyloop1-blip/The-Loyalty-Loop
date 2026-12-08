@@ -2,7 +2,6 @@ import { WhirlEmpty } from "./Whirl";
 import { AppSwitch } from "./components/AppSwitch";
 import { WhirlProgress, WhirlSpinner } from '../../../packages/whirl/native'
 import { CardDesigner } from "./CardDesigner";
-import { ClassesPage } from "./ClassesPage";
 import { showAlert } from "./components/AppAlert";
 import { Explainer, type ExplainerKind } from "./components/Explainers";
 import { buildShopArgs, parseAmount, PROGRAMMES, programmeIdFor, type ProgrammeId } from "@loyalty-loop/loyalty";
@@ -80,11 +79,9 @@ export type NativeOwnerPage =
   | "tutorial"
   | "verify"
   | "poster"
-  | "joinlink"
   | "help"
   | "closure"
-  | "walkpast"
-  | "classes";
+  | "walkpast";
 
 export type NativeOnboardingDestination =
   | "analytics"
@@ -848,84 +845,74 @@ function BrandingPage({
       setBusy(null);
     }
   }
-  // The designer owns this whole screen (App.tsx renders it outside the app's scroll view) so the
-  // card preview and Save bar stay pinned while the options scroll. The shop-image sections
-  // live on its Images tab.
   return (
-    <View style={{ flex: 1 }}>
-      <CardDesigner
-        key={business.id}
-        business={business}
-        onSaved={onBusinessChanged}
-        preview={preview}
-        onStateChange={cardState}
+    <View>
+      <PageHeader
+        title="Your shop design"
         onBack={leaveBranding}
-        imagesContent={
-          <>
-            <Section>
-              <Text style={styles.cardTitle}>Storefront preview</Text>
-              <View
-                style={[
-                  styles.coverPreview,
-                  { backgroundColor: business.brand_color || schemeColor('#2B3A67', 'bg') },
-                ]}
-              >
-                {business.cover_url ? (
-                  <Image
-                    source={{ uri: business.cover_url }}
-                    style={styles.coverImage}
-                  />
-                ) : (
-                  <ImageIcon size={30} color={schemeColor("#fff", 'fg')} />
-                )}
-                <View style={styles.logoPreview}>
-                  {business.logo_url ? (
-                    <Image
-                      source={{ uri: business.logo_url }}
-                      style={styles.logoImage}
-                    />
-                  ) : (
-                    <Text style={styles.logoLetter}>{business.name.charAt(0)}</Text>
-                  )}
-                </View>
-              </View>
-              <Text style={styles.previewName}>{business.name}</Text>
-            </Section>
-            <Section>
-              <View style={styles.iconHeading}>
-                <Camera size={20} color={schemeColor('#2B3A67', 'fg')} />
-                <Text style={styles.cardTitle}>Shop logo</Text>
-              </View>
-              <Text style={styles.muted}>
-                Used on your listing, loyalty cards, news and rewards. A square image
-                works best.
-              </Text>
-              <PrimaryButton
-                label={business.logo_url ? "Replace logo" : "Choose logo"}
-                onPress={() => choose("logo_url")}
-                busy={busy === "logo_url"}
-              />
-            </Section>
-            <Section>
-              <View style={styles.iconHeading}>
-                <ImageIcon size={20} color={schemeColor('#2B3A67', 'fg')} />
-                <Text style={styles.cardTitle}>Cover image</Text>
-              </View>
-              <Text style={styles.muted}>
-                Shown across the top of your shop page. A wide landscape image works
-                best.
-              </Text>
-              <PrimaryButton
-                label={
-                  business.cover_url ? "Replace cover image" : "Choose cover image"
-                }
-                onPress={() => choose("cover_url")}
-                busy={busy === "cover_url"}
-              />
-            </Section>
-          </>
-        }
       />
+      <CardDesigner key={business.id} business={business} onSaved={onBusinessChanged} preview={preview} onStateChange={cardState} />
+      <Section>
+        <Text style={styles.cardTitle}>Storefront preview</Text>
+        <View
+          style={[
+            styles.coverPreview,
+            { backgroundColor: business.brand_color || schemeColor('#2B3A67', 'bg') },
+          ]}
+        >
+          {business.cover_url ? (
+            <Image
+              source={{ uri: business.cover_url }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <ImageIcon size={30} color={schemeColor("#fff", 'fg')} />
+          )}
+          <View style={styles.logoPreview}>
+            {business.logo_url ? (
+              <Image
+                source={{ uri: business.logo_url }}
+                style={styles.logoImage}
+              />
+            ) : (
+              <Text style={styles.logoLetter}>{business.name.charAt(0)}</Text>
+            )}
+          </View>
+        </View>
+        <Text style={styles.previewName}>{business.name}</Text>
+      </Section>
+      <Section>
+        <View style={styles.iconHeading}>
+          <Camera size={20} color={schemeColor('#2B3A67', 'fg')} />
+          <Text style={styles.cardTitle}>Shop logo</Text>
+        </View>
+        <Text style={styles.muted}>
+          Used on your listing, loyalty cards, news and rewards. A square image
+          works best.
+        </Text>
+        <PrimaryButton
+          label={business.logo_url ? "Replace logo" : "Choose logo"}
+          onPress={() => choose("logo_url")}
+          busy={busy === "logo_url"}
+        />
+      </Section>
+      <Section>
+        <View style={styles.iconHeading}>
+          <ImageIcon size={20} color={schemeColor('#2B3A67', 'fg')} />
+          <Text style={styles.cardTitle}>Cover image</Text>
+        </View>
+        <Text style={styles.muted}>
+          Shown across the top of your shop page. A wide landscape image works
+          best.
+        </Text>
+        <PrimaryButton
+          label={
+            business.cover_url ? "Replace cover image" : "Choose cover image"
+          }
+          onPress={() => choose("cover_url")}
+          busy={busy === "cover_url"}
+        />
+      </Section>
     </View>
   );
 }
@@ -2516,17 +2503,10 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 // Mirrors apps/web/src/lib/features.ts WHATSAPP_VISIBLE.
 const WHATSAPP_VISIBLE = true;
 
-// The shop's public join page. `src` says where the visitor came from (the website button
-// "web", the poster QR "qr", a shared link "link"); the shop sees the website count.
-// The old /dashboard/shop/<slug> address still works, so printed posters keep working.
-export function cardJoinUrl(slug: string, src: "web" | "qr" | "link"): string {
-  return `${SITE}/card/${slug}?src=${src}`;
-}
-
 export function posterJoinUrl(slug: string, whatsapp: boolean): string {
   return WHATSAPP_VISIBLE && whatsapp
     ? `${SITE}/whatsapp/start?shop=${encodeURIComponent(slug)}`
-    : cardJoinUrl(slug, "qr");
+    : `${SITE}/dashboard/shop/${slug}`;
 }
 
 function PosterPage({ business, onBack, onBusinessChanged, preview = false }: PageProps) {
@@ -2585,7 +2565,7 @@ function PosterPage({ business, onBack, onBusinessChanged, preview = false }: Pa
       <PrimaryButton
         label="Share join link"
         secondary
-        onPress={() => { if (slug) void Share.share({ message: `Join ${business.name} on The Loyalty Loop: ${cardJoinUrl(slug, "link")}` }); }}
+        onPress={() => { if (joinUrl) void Share.share({ message: `Join ${business.name} on The Loyalty Loop: ${joinUrl}` }); }}
       />
 
       {WHATSAPP_VISIBLE ? (
@@ -2604,66 +2584,6 @@ function PosterPage({ business, onBack, onBusinessChanged, preview = false }: Pa
           </Text>
         </Section>
       ) : null}
-    </View>
-  );
-}
-
-// "Share link and button": the shop's join link and the code for a button on its own website.
-// Copying uses the phone's share sheet (it has a Copy action), or press and hold the text.
-function JoinLinkPage({ business, onBack }: PageProps) {
-  const slug = business.slug ?? "";
-  const [webJoins, setWebJoins] = useState<number | null>(null);
-  const link = slug ? cardJoinUrl(slug, "link") : "";
-  const imageHtml = slug
-    ? `<a href="${cardJoinUrl(slug, "web")}" target="_blank" rel="noopener"><img src="${SITE}/embed/join-dark.svg" alt="Join our loyalty card" width="240" height="56"></a>`
-    : "";
-  const scriptHtml = slug ? `<script async src="${SITE}/embed/v1/join.js" data-shop="${slug}"></script>` : "";
-
-  // Joins that came from the website button. Stays hidden until the database can count them.
-  useEffect(() => {
-    let live = true;
-    void supabase
-      .from("memberships")
-      .select("id", { count: "exact", head: true })
-      .eq("business_id", business.id)
-      .eq("join_source", "web")
-      .then(({ count, error }) => { if (live) setWebJoins(error ? null : count ?? 0); });
-    return () => { live = false; };
-  }, [business.id]);
-
-  function share(message: string) {
-    void Share.share({ message }).catch(() => showAlert("Couldn’t open sharing", "Please try again."));
-  }
-
-  return (
-    <View>
-      <PageHeader title="Share link and button" eyebrow="Get customers joining online" onBack={onBack} />
-      {webJoins !== null ? (
-        <Section>
-          <Text style={styles.cardTitle}>{webJoins} joined from your website</Text>
-          <Text style={[styles.muted, { marginTop: 6 }]}>People who joined your card through the button on your own website.</Text>
-        </Section>
-      ) : null}
-      <Section>
-        <Text style={styles.cardTitle}>Your join link</Text>
-        <Text style={[styles.muted, { marginTop: 6 }]}>Put it in your Instagram bio, a menu, an email or a message. Visitors create a free account and join your card.</Text>
-        <Text selectable style={[styles.muted, { marginTop: 10, fontWeight: "700" }]}>{link || "Your shop needs to be saved first."}</Text>
-        <View style={{ height: 12 }} />
-        <PrimaryButton label="Share or copy link" onPress={() => { if (link) share(link); }} />
-        <Text style={[styles.muted, { marginTop: 8, textAlign: "center" }]}>Choose Copy in the share sheet to copy it.</Text>
-      </Section>
-      <Section>
-        <Text style={styles.cardTitle}>A button for your website</Text>
-        <Text style={[styles.muted, { marginTop: 6 }]}>Send this to whoever looks after your website and ask them to paste it where the button should go. The image version works on any site builder. It only opens your join page and never sees your customers’ details.</Text>
-        <Text selectable style={[styles.muted, { marginTop: 10 }]}>{imageHtml}</Text>
-        <View style={{ height: 12 }} />
-        <PrimaryButton label="Share button code" secondary onPress={() => { if (imageHtml) share(imageHtml); }} />
-        <Text style={[styles.muted, { marginTop: 14 }]}>If your website allows scripts, you can use this one instead. It adds a button in the same style:</Text>
-        <Text selectable style={[styles.muted, { marginTop: 8 }]}>{scriptHtml}</Text>
-        <View style={{ height: 12 }} />
-        <PrimaryButton label="Share script code" secondary onPress={() => { if (scriptHtml) share(scriptHtml); }} />
-      </Section>
-      <Text style={[styles.muted, { marginTop: 4, textAlign: "center" }]}>On a computer, Grow your shop on the website also shows a preview and a QR code to download.</Text>
     </View>
   );
 }
@@ -2843,11 +2763,9 @@ export function NativeOwnerPageView({
         tutorial: TutorialPage,
         verify: VerifyPage,
         poster: PosterPage,
-        joinlink: JoinLinkPage,
         help: HelpPage,
         closure: ShopClosurePage,
         walkpast: WalkPastPage,
-        classes: ClassesPage,
       })[page],
     [page],
   );

@@ -97,8 +97,3 @@ verify_jwt = true
 # user verified with auth.getUser. Signed-in apps still call it with their user session.
 [functions.send-user-push]
 verify_jwt = false
-
-# Class reminders and cancellation notices. The scheduler sends the Vault secret
-# 'class_reminders_secret'; a signed-in owner is checked in the handler.
-[functions.send-class-reminders]
-verify_jwt = false
