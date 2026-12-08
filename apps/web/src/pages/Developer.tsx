@@ -93,7 +93,7 @@ export function Developer() {
 
         <section className={card} aria-labelledby="shop-heading">
           <h2 id="shop-heading" className="font-display text-xl font-semibold tracking-tight">1. Your shop</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Your shop’s address is the last part of its join link, for example <code>milk-balham-d152</code>. Owners signed in on this browser see theirs filled in. It is also in the Business app under Shop, Share link and button.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Your shop’s address is the last part of its join link, for example <code>your-shop-name-ab12</code>. Owners signed in on this browser see theirs filled in. It is also in the Business app under Shop, Share link and button.</p>
           <label htmlFor="shop-slug" className="mt-4 block text-sm font-semibold">Shop address</label>
           <input id="shop-slug" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="your-shop-address" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="shop-status" className="mt-2 h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus:border-primary focus:ring-3 focus:ring-primary/20" />
           <p id="shop-status" role="status" className="mt-2 min-h-5 text-sm">
