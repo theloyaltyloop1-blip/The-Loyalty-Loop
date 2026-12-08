@@ -1074,8 +1074,8 @@ function AccountPage({
         <SettingsRow
           icon={ChartNoAxesCombined}
           tile="purple"
-          title="Anonymous analytics"
-          detail="Share feature-use insights to help improve the app"
+          title="Usage analytics"
+          detail="Share feature-use insights, linked to your account, to help improve the app"
           right={
             <AppSwitch
               value={analyticsEnabled}

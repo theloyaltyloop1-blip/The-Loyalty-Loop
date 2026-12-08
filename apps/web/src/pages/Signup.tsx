@@ -110,6 +110,9 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
       title={asOwner ? 'Give your regulars a reason to come back.' : 'Your local shops want to say thanks.'}
       subtitle={asOwner ? 'Free to start, no hardware needed. Name your shop, pick a reward, and you’re ready to hand out stamps.' : 'Join a shop’s card for free and earn the rewards it offers. Nothing to carry.'}
     >
+      <p className="mb-3 text-center text-xs text-muted-foreground">
+        By creating an account you agree to our <a className="underline" href="/legal/terms-of-service">Terms</a> and <a className="underline" href="/legal/privacy-notice">Privacy Notice</a>, and confirm you are 16 or over.
+      </p>
       <AppleButton onClick={() => signInWithApple(asOwner ? 'business_owner' : undefined).catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Apple.'))} />
       <GoogleButton onClick={() => signInWithGoogle(asOwner ? 'business_owner' : undefined).catch((e) => setError(e instanceof Error ? e.message : 'Could not sign in with Google.'))} />
       <AuthDivider />

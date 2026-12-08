@@ -9,10 +9,11 @@
 // instead. Fidel enrolment, spend-reward and manual-entry terms are carried over.
 
 module.exports = function (ctx) {
-  const { COMPANY, CONTACT_EMAIL, JURISDICTION, CREDIT } = ctx;
+  const { COMPANY, ENTITY, CONTACT_EMAIL, JURISDICTION } = ctx;
 
   const merchantSections = [
     ['1. Scope and definitions', [
+      `${COMPANY} is run by ${ENTITY}.`,
       `This Merchant Agreement applies in addition to our Terms of Service and governs your use of ${COMPANY} to operate a digital loyalty programme for your business (the "Merchant Services"). By creating a business owner account, you agree to this Agreement on behalf of the business you represent ("you", "Merchant") and confirm that you have authority to do so. If there is a conflict between this Agreement and the Terms of Service about the Merchant Services, this Agreement prevails. Our Data Processing Addendum forms part of this Agreement.`,
       '"Members" means the customers who join your shop\'s loyalty programme. "Merchant Data" means the information you or your staff put into the Merchant Services, such as shop details, rewards and thresholds, and staff records.',
     ]],
@@ -80,11 +81,11 @@ module.exports = function (ctx) {
       'Keep location and payment-provider details accurate and tell us if they change. Do not submit identifiers for another business or locations you do not control. Activation timing and card-network coverage are not guaranteed. You may request removal from card-linked participation through support; we will coordinate removal and explain any pending reconciliation.',
       'Only record genuine eligible purchases manually. Do not credit a payment already credited automatically. For a linked-card customer at an active card-linked shop, manual entries are for confirmed cash or unlinked-card payments, limited to three per customer per shop per day and at least 30 minutes apart when this feature is enabled. Honour valid rewards and assist with disputed purchases and refunds.',
     ]],
-    ['About this document', [CREDIT]],
   ];
 
   const dpaSections = [
     ['1. Purpose and definitions', [
+      `${COMPANY} is run by ${ENTITY}.`,
       `This Data Processing Addendum ("DPA") applies where a business ("Merchant", the "Controller") uses ${COMPANY} ("Provider", the "Processor") to process personal data of its loyalty programme members ("Customer Personal Data") on the Merchant's behalf. It forms part of the Merchant Agreement and reflects the requirements of Article 28 of the UK GDPR. If this DPA conflicts with the Merchant Agreement about the processing of Customer Personal Data, this DPA prevails.`,
       '"Data Protection Laws" means the UK GDPR, the Data Protection Act 2018 and the Privacy and Electronic Communications Regulations 2003, as amended or replaced, and, where applicable to the processing, the EU GDPR. "UK GDPR", "personal data", "processing", "controller", "processor", "data subject" and "personal data breach" have the meanings given in the UK GDPR. "Subprocessor" means a third party that we engage to process Customer Personal Data. "Restricted Transfer" means a transfer of personal data to a country or recipient outside the UK that is restricted by Chapter V of the UK GDPR.',
     ]],
@@ -165,9 +166,9 @@ module.exports = function (ctx) {
         'Groq, Inc. (United States): AI text generation for Ask Whirl, review replies, shop coaching and dashboard summaries, the programme builder and owner reports (Privacy Notice, sections 6A and 6C). The text it receives can include the review text of a Merchant\'s members and, when a member asks Ask Whirl, that member\'s own progress at the shops they have joined, but never members\' names, email addresses or phone numbers (the WhatsApp assistant, which is not currently open to shoppers, sends the member\'s first name).',
       ],
       'Business verification providers. When a shop owner submits a verification document, an AI provider (Google, using Gemini, or Anthropic, using Claude, whichever we have set up), Companies House (register lookup) and, only during trial runs, Groq, Inc. (image comparison) are used (Privacy Notice, section 6B). This concerns the shop owner\'s own verification data, which we handle as controller for our own purposes, not Customer Personal Data handled on the Merchant\'s instructions, so these providers are listed here for transparency and are not Subprocessors under this DPA.',
+      'Firecrawl (web search for the owner-only Deep AI Business Report). It receives the shop\'s own name, address, postcode and website, which are business details, not Customer Personal Data, so it is listed here for transparency and is not a Subprocessor under this DPA (Privacy Notice, section 6C).',
       'Which Subprocessors receive data depends on which features are used: Ask Whirl and the AI features above are used where a member or the Merchant uses them (AI review replies are on by default for each shop and can be switched off in the shop\'s settings), and verification applies when a shop owner submits a document. We will update this list before changes take effect, as described in section 6.',
     ]],
-    ['About this document', [CREDIT]],
   ];
 
   return { merchantSections, dpaSections };

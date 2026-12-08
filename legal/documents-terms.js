@@ -5,10 +5,11 @@
 // own loyalty, spend-reward and card-linking terms carried over unchanged.
 
 module.exports = function (ctx) {
-  const { COMPANY, CONTACT_EMAIL, JURISDICTION, CREDIT } = ctx;
+  const { COMPANY, ENTITY, CONTACT_EMAIL, JURISDICTION } = ctx;
 
   const termsSections = [
     ['1. About these Terms', [
+      `${COMPANY} is run by ${ENTITY}.`,
       `These Terms of Service ("Terms") govern your access to and use of ${COMPANY} ("we", "us", "our"), including our website, our mobile applications and the loyalty services we provide (together, the "Service"). They apply to everyone who creates an account or otherwise uses the Service: customers collecting stamps or rewards ("shoppers"), business owners running a loyalty programme, staff working at a participating shop, and platform administrators.`,
       'By creating an account, clicking "I agree" (or a similar button) or using the Service, you agree to these Terms. If you do not agree, please do not use the Service. You must be at least 16 years old to use the Service. If you use the Service on behalf of a business, you confirm that you have authority to bind that business.',
       'Business owners are additionally bound by our Merchant Agreement and Data Processing Addendum, which form part of these Terms where they apply. Our Privacy Notice, Cookie Policy and Acceptable Use Policy also form part of these Terms. If there is a conflict between these Terms and the Privacy Notice about how personal data is handled, the Privacy Notice prevails.',
@@ -16,6 +17,7 @@ module.exports = function (ctx) {
     ['2. What the Service does', [
       'The Loyalty Loop helps local shops run loyalty programmes. We are introducing cumulative spend rewards: eligible purchases build progress towards the pound amount shown by each shop, with excess spend carried towards the next reward. Existing stamp and points programmes continue until their shop moves to spend rewards. Your shop page shows the rules that currently apply.',
       'Where card-linked earning is available, you can choose to link an eligible card through Fidel API and earn from matched GBP purchases at participating shops. This feature is being rolled out and is not available at every shop. Staff-recorded purchases are available where the shop supports them. Linking a card does not guarantee that every payment will be matched.',
+      'AI features. Some features (Ask Whirl, AI replies to reviews, shop coaching and summaries, the programme builder and owner reports) use AI. AI output can be wrong and is not legal, financial or medical advice. Shop owners are responsible for replies posted in their shop\'s name. How personal data is used in these features is explained in sections 6A and 6C of our Privacy Notice.',
     ]],
     ['3. Accounts', [
       [
@@ -86,11 +88,11 @@ module.exports = function (ctx) {
     ['16. Contact us', [
       `Questions about these Terms can be sent to ${CONTACT_EMAIL}.`,
     ]],
-    ['About this document', [CREDIT]],
   ];
 
   const aupSections = [
     ['1. Purpose', [
+      `${COMPANY} is run by ${ENTITY}.`,
       `This Acceptable Use Policy explains what you must not do when using ${COMPANY}. It applies to every account holder, including customers, business owners, staff and administrators, and forms part of our Terms of Service.`,
     ]],
     ['2. Prohibited activities', [

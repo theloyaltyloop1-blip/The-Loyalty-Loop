@@ -667,6 +667,15 @@ function AuthScreen({ onSession, onBack, reason, initialMode = 'signIn' }: { onS
           </Pressable>
         </View>
         <Text style={styles.small}>Business or staff account? Use The Loyalty Loop for Business app.</Text>
+        {mode === 'signUp' && (
+          <Text style={styles.small}>
+            By creating an account you agree to our{' '}
+            <Text style={styles.link} onPress={() => void Linking.openURL('https://www.the-loyalty-loop.com/legal/terms-of-service')}>Terms</Text>
+            {' '}and{' '}
+            <Text style={styles.link} onPress={() => void Linking.openURL('https://www.the-loyalty-loop.com/legal/privacy-notice')}>Privacy Notice</Text>
+            , and confirm you are 16 or over.
+          </Text>
+        )}
         <Pressable onPress={() => void Linking.openURL('https://www.the-loyalty-loop.com/help')} style={styles.authHelpLink}>
           <Text style={styles.authHelpLinkText}>Help &amp; FAQ</Text>
         </Pressable>
@@ -970,7 +979,7 @@ function SettingsSheet({ visible, session, userId, stampCode, onClose, initialVi
               <SettingsGroup title="Security & privacy">
                 <SettingsRow tile="blue" icon={(c) => <LockIcon color={c} size={18} />} title="App lock" detail="Face ID, Touch ID or fingerprint to open the app" right={<AppSwitch value={biometricEnabled} onValueChange={(v) => void toggleBiometricLock(v)} trackColor={{ true: colors.primary }} />} />
                 <SettingsRow tile="orange" icon={(c) => <BellIcon color={c} size={18} />} title="Haptics" detail="Vibrate when you earn stamps, rewards and more" right={<AppSwitch value={hapticsOn} onValueChange={(v) => void toggleHaptics(v)} trackColor={{ true: colors.primary }} />} />
-                <SettingsRow tile="purple" icon={(c) => <ChartIcon color={c} size={18} />} title="Anonymous analytics" detail="Helps us improve the app. Never your email, code or messages" right={<AppSwitch value={analyticsEnabled} onValueChange={(v) => void toggleUsageAnalytics(v)} trackColor={{ true: colors.primary }} />} />
+                <SettingsRow tile="purple" icon={(c) => <ChartIcon color={c} size={18} />} title="Usage analytics" detail="Helps us improve the app. Linked to your account, never your email, code or messages" right={<AppSwitch value={analyticsEnabled} onValueChange={(v) => void toggleUsageAnalytics(v)} trackColor={{ true: colors.primary }} />} />
                 <SettingsRow tile="rose" icon={(c) => <BanIcon color={c} size={18} />} title="Blocked people" detail={blocks.length ? `${blocks.length} blocked` : 'Nobody blocked'} onPress={() => setView('blocked')} last />
               </SettingsGroup>
 

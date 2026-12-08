@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BadgeCheck, Check, Gem, Plus, QrCode, ScanLine, Sparkles, Star, Stamp, Trash2, Coffee } from "lucide-react-native";
 import Storage from "expo-sqlite/kv-store";
@@ -756,6 +756,13 @@ function SaveShopAccount({
         textContentType="newPassword"
       />
       <PrimaryButton title={busy ? "Saving…" : demo.active && demoChosen ? "Save and go live (demo)" : custom ? "Save and design it" : "Save and go live"} disabled={busy} onPress={create} />
+      <Text style={styles.backText}>
+        By creating an account you agree to our{" "}
+        <Text style={{ color: colors.primary, textDecorationLine: "underline" }} onPress={() => void Linking.openURL(`${WEB_ORIGIN}/legal/terms-of-service`)}>Terms</Text>
+        {" "}and{" "}
+        <Text style={{ color: colors.primary, textDecorationLine: "underline" }} onPress={() => void Linking.openURL(`${WEB_ORIGIN}/legal/privacy-notice`)}>Privacy Notice</Text>
+        , and confirm you are 16 or over.
+      </Text>
       {onSignIn && (
         <Pressable onPress={onSignIn} style={styles.back} accessibilityRole="button">
           <Text style={styles.backText}>

@@ -8,10 +8,11 @@
 // reward and retention statements are carried over.
 
 module.exports = function (ctx) {
-  const { COMPANY, CONTACT_EMAIL, CREDIT } = ctx;
+  const { COMPANY, ENTITY, CONTACT_EMAIL } = ctx;
 
   const privacySections = [
     ['1. Who we are and what this notice covers', [
+      `${COMPANY} is run by ${ENTITY}, which is the data controller.`,
       `${COMPANY} ("we", "us", "our") runs a loyalty platform that lets shoppers collect stamps and rewards at local shops, and lets shops run those programmes. This Privacy Notice explains how we handle personal data collected through our website, our shopper and business mobile applications, and related communications (together, the "Service"). Please also read our Cookie Policy, which forms part of this notice.`,
       `We are the data controller for the personal data described here, except where we process data on behalf of a participating shop that is the controller for its own members' loyalty data, as explained in section 6. You can contact us about privacy at ${CONTACT_EMAIL}.`,
       'In this notice, "personal data" means information about an identifiable person. We have not appointed a Data Protection Officer, and the contact address above handles all privacy requests.',
@@ -35,6 +36,7 @@ module.exports = function (ctx) {
       [
         'Participating shops, which record purchases or loyalty actions for you at the point of sale.',
         'Fidel API, when you choose card linking. Fidel collects card details directly through its secure enrolment form, so we never receive your full card number or card security code. We store a provider card identifier, card scheme, last four digits, link status and linking and unlinking timestamps. For matched transactions, Fidel sends purchase or refund identifiers, linked-card and merchant or location identifiers, amount, currency, transaction time and authorisation, clearing or refund status. We keep transaction and webhook records, including processing outcomes, to calculate rewards, reconcile refunds, investigate failures and prevent duplicate credit. This is purchase-level data, not a list of individual items or access to your bank balance.',
+        'Publicly available business contact details for shops we invite to join The Loyalty Loop, and any replies those shops send us.',
         'Our service providers, such as sign-in providers and our hosting and email providers, about the operation of your account.',
       ],
       'We ask that you do not give us sensitive information, such as health details, racial or ethnic origin, political opinions, religious beliefs or government identification numbers, through the Service. We do not intentionally collect these categories.',
@@ -86,12 +88,13 @@ module.exports = function (ctx) {
       'Your choices. To ask for a person to review a verification result, or to ask for access to, correction of or deletion of your verification data, email ' + CONTACT_EMAIL + ' (you can also use Help and support in the Business app) and say which shop you mean. We will not rely on the automated result alone once you ask for a review.',
     ]],
     ['6C. Other AI features (Groq)', [
-      'Our AI service provider, Groq, Inc., in the United States, also writes text for the features below. Each one sends only what is listed. None of them sends the name, email address or phone number of a shopper, except the WhatsApp assistant described last. Section 8 explains the safeguards that apply to transfers outside the United Kingdom.',
+      'Added 8 December 2026. Our AI service provider, Groq, Inc., in the United States, also writes text for the features below. Each one sends only what is listed. None of them sends the name, email address or phone number of a shopper, except the WhatsApp assistant described last. Section 8 explains the safeguards that apply to transfers outside the United Kingdom.',
       [
         'Replies to reviews (shop owners). When a shopper leaves a review on a shop, the star rating, the text of the review (if any) and the shop\'s name, type, description and chosen sign-off are sent so that an AI can draft a public reply from the shop. Reviews are shown anonymously and the reviewer\'s name and account are not sent, but the review text itself is, so please do not put personal details in reviews. This is on for each shop unless its owner turns it off in the shop\'s settings. For a 4 or 5 star review, a reply can be posted without the owner seeing it first if the shop has left automatic posting on and a second AI check of the draft (also sent to Groq) passes; replies to other reviews are kept as drafts for the owner.',
         'Dashboard summaries and shop coaching (shop owners). The shop\'s name, type and loyalty type, the dashboard totals the app calculates (such as numbers of new members, stamps given, rewards earned and redeemed, and active members, for a recent period and the one before), and the messages the owner types to the coach (the latest ten) are sent. No customer names or contact details are sent. Please do not type customers\' personal details into the coach.',
         'Programme builder (shop owners). The messages the owner types about the programme they want, the shop\'s name, type and currency, and the shop\'s current programme rules are sent.',
         'Deep AI Business Report (shop owners). The shop\'s name, address, postcode and website are used to search the web through a web-search provider, Firecrawl; the text of the public web pages found is then sent to Groq to write the report. The report and the list of sources are saved against the shop.',
+        'Replies to our invitation emails (people at shops we contact). If you reply to an email we send inviting a shop to join, the text of your reply is sent to Groq so that it can be sorted (for example interested, not interested or asking us to stop). Your name and email address are not sent to Groq.',
         'WhatsApp assistant (not currently open to shoppers). If you link your phone number to WhatsApp and ask the assistant a question, it sends Groq your first name, the question you type, and the names, descriptions and your progress and rewards for the shops you have joined. It does not send your phone number.',
       ],
       'We do not use these features to make decisions that have legal or similarly significant effects on shoppers. Our lawful basis is providing the feature that the shop owner or you have chosen to use (contract) and our legitimate interest in running it safely. AI output can be wrong; shop owners are responsible for what they post.',
@@ -141,11 +144,11 @@ module.exports = function (ctx) {
     ['14. Contact us', [
       `For any privacy question or to exercise your rights, contact us at ${CONTACT_EMAIL}.`,
     ]],
-    ['About this document', [CREDIT]],
   ];
 
   const cookieSections = [
     ['1. What this policy covers', [
+      `${COMPANY} is run by ${ENTITY}.`,
       `This Cookie Policy explains how ${COMPANY} uses cookies and similar technologies on our website and mobile applications (the "Service"). It should be read with our Privacy Notice, which explains how we use personal data more generally.`,
       'Cookies are small files placed on your device when you visit a website. Similar technologies include browser local storage, which stores data in your browser for a similar purpose, and push-notification tokens in mobile apps. We refer to all of these as "cookies" in this policy. Some last only until you close your browser (session), and others stay until you delete them or they expire (persistent).',
     ]],
@@ -180,7 +183,6 @@ module.exports = function (ctx) {
     ['6. Contact us', [
       `Questions about our use of cookies can be sent to ${CONTACT_EMAIL}.`,
     ]],
-    ['About this document', [CREDIT]],
   ];
 
   return { privacySections, cookieSections };

@@ -2,9 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
-const EFFECTIVE_DATE = '7 October 2026';
-const PRIVACY_EFFECTIVE_DATE = '1 December 2026'; // privacy notice only: adds business verification (section 6B)
+const EFFECTIVE_DATE = '8 December 2026';
+const PRIVACY_EFFECTIVE_DATE = '8 December 2026'; // same as EFFECTIVE_DATE; kept separate so one document can be dated differently
 const COMPANY = 'The Loyalty Loop';
+const ENTITY = 'COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440)';
 const CONTACT_EMAIL = 'help@the-loyalty-loop.com';
 const JURISDICTION = 'England and Wales';
 
@@ -102,11 +103,7 @@ async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_
   page.drawLine({ start: { x: MARGIN_L, y }, end: { x: PAGE_W - MARGIN_R, y }, thickness: 0.75, color: rgb(0.85, 0.8, 0.72) });
   y -= 22;
 
-  // The CC0 source credit is printed as a small grey line at the end of the
-  // last page, not as a numbered-looking section.
-  const CREDIT_HEADING = 'About this document';
-  const creditTexts = sections.filter(([h]) => h === CREDIT_HEADING).flatMap(([, items]) => items);
-  for (const [heading, items] of sections.filter(([h]) => h !== CREDIT_HEADING)) {
+  for (const [heading, items] of sections) {
     const first = Array.isArray(items[0]) ? items[0][0] : items[0];
     const firstHeight = wrapText(first, regular, 10.5, CONTENT_W - 24).length * 15;
     ensureSpace(26 + firstHeight);
@@ -117,16 +114,6 @@ async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_
       } else {
         drawParagraph(item);
       }
-    }
-  }
-
-  for (const text of creditTexts) {
-    const lines = wrapText(text, regular, 7.5, CONTENT_W);
-    ensureSpace(lines.length * 10 + 14);
-    y -= 14;
-    for (const line of lines) {
-      page.drawText(line, { x: MARGIN_L, y, size: 7.5, font: regular, color: GREY });
-      y -= 10;
     }
   }
 
@@ -153,8 +140,7 @@ async function buildPdf(filename, docTitle, sections, effectiveDate = EFFECTIVE_
 
 // ---------------------------------------------------------------------
 // Document text lives in documents-*.js, adapted from General Legal's CC0 legal-templates.
-const CREDIT = 'Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version.';
-const ctx = { COMPANY, CONTACT_EMAIL, JURISDICTION, CREDIT };
+const ctx = { COMPANY, ENTITY, CONTACT_EMAIL, JURISDICTION };
 const { termsSections, aupSections } = require('./documents-terms.js')(ctx);
 const { privacySections, cookieSections } = require('./documents-privacy.js')(ctx);
 const { merchantSections, dpaSections } = require('./documents-merchant.js')(ctx);

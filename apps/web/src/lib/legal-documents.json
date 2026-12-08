@@ -2,11 +2,12 @@
  {
   "slug": "terms-of-service",
   "title": "Terms of Service",
-  "effective": "7 October 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. About these Terms",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440).",
      "These Terms of Service (\"Terms\") govern your access to and use of The Loyalty Loop (\"we\", \"us\", \"our\"), including our website, our mobile applications and the loyalty services we provide (together, the \"Service\"). They apply to everyone who creates an account or otherwise uses the Service: customers collecting stamps or rewards (\"shoppers\"), business owners running a loyalty programme, staff working at a participating shop, and platform administrators.",
      "By creating an account, clicking \"I agree\" (or a similar button) or using the Service, you agree to these Terms. If you do not agree, please do not use the Service. You must be at least 16 years old to use the Service. If you use the Service on behalf of a business, you confirm that you have authority to bind that business.",
      "Business owners are additionally bound by our Merchant Agreement and Data Processing Addendum, which form part of these Terms where they apply. Our Privacy Notice, Cookie Policy and Acceptable Use Policy also form part of these Terms. If there is a conflict between these Terms and the Privacy Notice about how personal data is handled, the Privacy Notice prevails."
@@ -16,7 +17,8 @@
     "2. What the Service does",
     [
      "The Loyalty Loop helps local shops run loyalty programmes. We are introducing cumulative spend rewards: eligible purchases build progress towards the pound amount shown by each shop, with excess spend carried towards the next reward. Existing stamp and points programmes continue until their shop moves to spend rewards. Your shop page shows the rules that currently apply.",
-     "Where card-linked earning is available, you can choose to link an eligible card through Fidel API and earn from matched GBP purchases at participating shops. This feature is being rolled out and is not available at every shop. Staff-recorded purchases are available where the shop supports them. Linking a card does not guarantee that every payment will be matched."
+     "Where card-linked earning is available, you can choose to link an eligible card through Fidel API and earn from matched GBP purchases at participating shops. This feature is being rolled out and is not available at every shop. Staff-recorded purchases are available where the shop supports them. Linking a card does not guarantee that every payment will be matched.",
+     "AI features. Some features (Ask Whirl, AI replies to reviews, shop coaching and summaries, the programme builder and owner reports) use AI. AI output can be wrong and is not legal, financial or medical advice. Shop owners are responsible for replies posted in their shop's name. How personal data is used in these features is explained in sections 6A and 6C of our Privacy Notice."
     ]
    ],
    [
@@ -129,23 +131,18 @@
     [
      "Questions about these Terms can be sent to help@the-loyalty-loop.com."
     ]
-   ],
-   [
-    "About this document",
-    [
-     "Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version."
-    ]
    ]
   ]
  },
  {
   "slug": "privacy-notice",
   "title": "Privacy Notice",
-  "effective": "1 December 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. Who we are and what this notice covers",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440), which is the data controller.",
      "The Loyalty Loop (\"we\", \"us\", \"our\") runs a loyalty platform that lets shoppers collect stamps and rewards at local shops, and lets shops run those programmes. This Privacy Notice explains how we handle personal data collected through our website, our shopper and business mobile applications, and related communications (together, the \"Service\"). Please also read our Cookie Policy, which forms part of this notice.",
      "We are the data controller for the personal data described here, except where we process data on behalf of a participating shop that is the controller for its own members' loyalty data, as explained in section 6. You can contact us about privacy at help@the-loyalty-loop.com.",
      "In this notice, \"personal data\" means information about an identifiable person. We have not appointed a Data Protection Officer, and the contact address above handles all privacy requests."
@@ -172,6 +169,7 @@
      [
       "Participating shops, which record purchases or loyalty actions for you at the point of sale.",
       "Fidel API, when you choose card linking. Fidel collects card details directly through its secure enrolment form, so we never receive your full card number or card security code. We store a provider card identifier, card scheme, last four digits, link status and linking and unlinking timestamps. For matched transactions, Fidel sends purchase or refund identifiers, linked-card and merchant or location identifiers, amount, currency, transaction time and authorisation, clearing or refund status. We keep transaction and webhook records, including processing outcomes, to calculate rewards, reconcile refunds, investigate failures and prevent duplicate credit. This is purchase-level data, not a list of individual items or access to your bank balance.",
+      "Publicly available business contact details for shops we invite to join The Loyalty Loop, and any replies those shops send us.",
       "Our service providers, such as sign-in providers and our hosting and email providers, about the operation of your account."
      ],
      "We ask that you do not give us sensitive information, such as health details, racial or ethnic origin, political opinions, religious beliefs or government identification numbers, through the Service. We do not intentionally collect these categories."
@@ -244,12 +242,13 @@
    [
     "6C. Other AI features (Groq)",
     [
-     "Our AI service provider, Groq, Inc., in the United States, also writes text for the features below. Each one sends only what is listed. None of them sends the name, email address or phone number of a shopper, except the WhatsApp assistant described last. Section 8 explains the safeguards that apply to transfers outside the United Kingdom.",
+     "Added 8 December 2026. Our AI service provider, Groq, Inc., in the United States, also writes text for the features below. Each one sends only what is listed. None of them sends the name, email address or phone number of a shopper, except the WhatsApp assistant described last. Section 8 explains the safeguards that apply to transfers outside the United Kingdom.",
      [
       "Replies to reviews (shop owners). When a shopper leaves a review on a shop, the star rating, the text of the review (if any) and the shop's name, type, description and chosen sign-off are sent so that an AI can draft a public reply from the shop. Reviews are shown anonymously and the reviewer's name and account are not sent, but the review text itself is, so please do not put personal details in reviews. This is on for each shop unless its owner turns it off in the shop's settings. For a 4 or 5 star review, a reply can be posted without the owner seeing it first if the shop has left automatic posting on and a second AI check of the draft (also sent to Groq) passes; replies to other reviews are kept as drafts for the owner.",
       "Dashboard summaries and shop coaching (shop owners). The shop's name, type and loyalty type, the dashboard totals the app calculates (such as numbers of new members, stamps given, rewards earned and redeemed, and active members, for a recent period and the one before), and the messages the owner types to the coach (the latest ten) are sent. No customer names or contact details are sent. Please do not type customers' personal details into the coach.",
       "Programme builder (shop owners). The messages the owner types about the programme they want, the shop's name, type and currency, and the shop's current programme rules are sent.",
       "Deep AI Business Report (shop owners). The shop's name, address, postcode and website are used to search the web through a web-search provider, Firecrawl; the text of the public web pages found is then sent to Groq to write the report. The report and the list of sources are saved against the shop.",
+      "Replies to our invitation emails (people at shops we contact). If you reply to an email we send inviting a shop to join, the text of your reply is sent to Groq so that it can be sorted (for example interested, not interested or asking us to stop). Your name and email address are not sent to Groq.",
       "WhatsApp assistant (not currently open to shoppers). If you link your phone number to WhatsApp and ask the assistant a question, it sends Groq your first name, the question you type, and the names, descriptions and your progress and rewards for the shops you have joined. It does not send your phone number."
      ],
      "We do not use these features to make decisions that have legal or similarly significant effects on shoppers. Our lawful basis is providing the feature that the shop owner or you have chosen to use (contract) and our legitimate interest in running it safely. AI output can be wrong; shop owners are responsible for what they post."
@@ -323,23 +322,18 @@
     [
      "For any privacy question or to exercise your rights, contact us at help@the-loyalty-loop.com."
     ]
-   ],
-   [
-    "About this document",
-    [
-     "Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version."
-    ]
    ]
   ]
  },
  {
   "slug": "cookie-policy",
   "title": "Cookie Policy",
-  "effective": "7 October 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. What this policy covers",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440).",
      "This Cookie Policy explains how The Loyalty Loop uses cookies and similar technologies on our website and mobile applications (the \"Service\"). It should be read with our Privacy Notice, which explains how we use personal data more generally.",
      "Cookies are small files placed on your device when you visit a website. Similar technologies include browser local storage, which stores data in your browser for a similar purpose, and push-notification tokens in mobile apps. We refer to all of these as \"cookies\" in this policy. Some last only until you close your browser (session), and others stay until you delete them or they expire (persistent)."
     ]
@@ -389,23 +383,18 @@
     [
      "Questions about our use of cookies can be sent to help@the-loyalty-loop.com."
     ]
-   ],
-   [
-    "About this document",
-    [
-     "Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version."
-    ]
    ]
   ]
  },
  {
   "slug": "merchant-agreement",
   "title": "Merchant Agreement",
-  "effective": "7 October 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. Scope and definitions",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440).",
      "This Merchant Agreement applies in addition to our Terms of Service and governs your use of The Loyalty Loop to operate a digital loyalty programme for your business (the \"Merchant Services\"). By creating a business owner account, you agree to this Agreement on behalf of the business you represent (\"you\", \"Merchant\") and confirm that you have authority to do so. If there is a conflict between this Agreement and the Terms of Service about the Merchant Services, this Agreement prevails. Our Data Processing Addendum forms part of this Agreement.",
      "\"Members\" means the customers who join your shop's loyalty programme. \"Merchant Data\" means the information you or your staff put into the Merchant Services, such as shop details, rewards and thresholds, and staff records."
     ]
@@ -512,23 +501,18 @@
      "Keep location and payment-provider details accurate and tell us if they change. Do not submit identifiers for another business or locations you do not control. Activation timing and card-network coverage are not guaranteed. You may request removal from card-linked participation through support; we will coordinate removal and explain any pending reconciliation.",
      "Only record genuine eligible purchases manually. Do not credit a payment already credited automatically. For a linked-card customer at an active card-linked shop, manual entries are for confirmed cash or unlinked-card payments, limited to three per customer per shop per day and at least 30 minutes apart when this feature is enabled. Honour valid rewards and assist with disputed purchases and refunds."
     ]
-   ],
-   [
-    "About this document",
-    [
-     "Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version."
-    ]
    ]
   ]
  },
  {
   "slug": "data-processing-addendum",
   "title": "Data Processing Addendum",
-  "effective": "7 October 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. Purpose and definitions",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440).",
      "This Data Processing Addendum (\"DPA\") applies where a business (\"Merchant\", the \"Controller\") uses The Loyalty Loop (\"Provider\", the \"Processor\") to process personal data of its loyalty programme members (\"Customer Personal Data\") on the Merchant's behalf. It forms part of the Merchant Agreement and reflects the requirements of Article 28 of the UK GDPR. If this DPA conflicts with the Merchant Agreement about the processing of Customer Personal Data, this DPA prevails.",
      "\"Data Protection Laws\" means the UK GDPR, the Data Protection Act 2018 and the Privacy and Electronic Communications Regulations 2003, as amended or replaced, and, where applicable to the processing, the EU GDPR. \"UK GDPR\", \"personal data\", \"processing\", \"controller\", \"processor\", \"data subject\" and \"personal data breach\" have the meanings given in the UK GDPR. \"Subprocessor\" means a third party that we engage to process Customer Personal Data. \"Restricted Transfer\" means a transfer of personal data to a country or recipient outside the UK that is restricted by Chapter V of the UK GDPR."
     ]
@@ -645,13 +629,8 @@
       "Groq, Inc. (United States): AI text generation for Ask Whirl, review replies, shop coaching and dashboard summaries, the programme builder and owner reports (Privacy Notice, sections 6A and 6C). The text it receives can include the review text of a Merchant's members and, when a member asks Ask Whirl, that member's own progress at the shops they have joined, but never members' names, email addresses or phone numbers (the WhatsApp assistant, which is not currently open to shoppers, sends the member's first name)."
      ],
      "Business verification providers. When a shop owner submits a verification document, an AI provider (Google, using Gemini, or Anthropic, using Claude, whichever we have set up), Companies House (register lookup) and, only during trial runs, Groq, Inc. (image comparison) are used (Privacy Notice, section 6B). This concerns the shop owner's own verification data, which we handle as controller for our own purposes, not Customer Personal Data handled on the Merchant's instructions, so these providers are listed here for transparency and are not Subprocessors under this DPA.",
+     "Firecrawl (web search for the owner-only Deep AI Business Report). It receives the shop's own name, address, postcode and website, which are business details, not Customer Personal Data, so it is listed here for transparency and is not a Subprocessor under this DPA (Privacy Notice, section 6C).",
      "Which Subprocessors receive data depends on which features are used: Ask Whirl and the AI features above are used where a member or the Merchant uses them (AI review replies are on by default for each shop and can be switched off in the shop's settings), and verification applies when a shop owner submits a document. We will update this list before changes take effect, as described in section 6."
-    ]
-   ],
-   [
-    "About this document",
-    [
-     "Adapted from open legal templates published by General Legal, PC (https://github.com/General-Legal/legal-templates, CC0 1.0) and tailored to the law of England and Wales and to how The Loyalty Loop works. The original templates are general reference material only and are not legal advice; General Legal has not reviewed this version."
     ]
    ]
   ]
@@ -659,11 +638,12 @@
  {
   "slug": "acceptable-use-policy",
   "title": "Acceptable Use Policy",
-  "effective": "7 October 2026",
+  "effective": "8 December 2026",
   "sections": [
    [
     "1. Purpose",
     [
+     "The Loyalty Loop is run by COTECH SOFTWARE CONSULTANTS LIMITED (company number 02595440).",
      "This Acceptable Use Policy explains what you must not do when using The Loyalty Loop. It applies to every account holder, including customers, business owners, staff and administrators, and forms part of our Terms of Service."
     ]
    ],
