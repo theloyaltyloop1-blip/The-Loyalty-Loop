@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.theloyaltyloop.shopper",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_PLAY_APP_SIGNING_CERTIFICATE_SHA256_FROM_PLAY_CONSOLE"]
+      "sha256_cert_fingerprints": ["35:B2:D3:89:D3:49:00:F5:AE:FF:65:61:46:6B:11:15:A9:88:52:F2:17:83:F2:7B:11:47:67:85:D4:58:E6:44"]
     }
   }
 ]

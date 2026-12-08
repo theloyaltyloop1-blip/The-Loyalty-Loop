@@ -368,6 +368,7 @@ function WalletIcon({ color = '#fff', size = 18 }: IconProps) {
 type Business = {
   id: string
   name: string
+  slug?: string
   country_code?: string | null
   rating_avg?: number | null
   rating_count?: number | null
@@ -498,6 +499,16 @@ function AppHeader({ onOpenProfile }: { onOpenProfile: () => void }) {
 // ---------------------------------------------------------------------
 // Onboarding / auth
 // ---------------------------------------------------------------------
+
+/** A shop's join link: https://www.the-loyalty-loop.com/card/<slug>. Only that host and a
+ * plain slug are accepted; anything else is ignored. */
+const CARD_LINK = /^https:\/\/(?:www\.)?the-loyalty-loop\.com\/card\/([a-z0-9-]{1,100})\/?(?:[?#].*)?$/i
+function cardSlugFromUrl(url: string | null | undefined): string | null {
+  const match = url ? CARD_LINK.exec(url) : null
+  return match ? match[1].toLowerCase() : null
+}
+/** The shop a link asked for. Kept here so it survives signing in. AppHome opens it. */
+let pendingCardSlug: string | null = null
 
 /** A card the shopper tapped Join on before they had an account. It is joined
  * as soon as they sign in, so the tap is never lost. */
@@ -3033,6 +3044,29 @@ function AppHome({ session }: { session: Session }) {
     return () => subscription.remove()
   }, [])
 
+  // A shop's join link (/card/<slug>) opens that shop's page. The slug may have arrived
+  // before sign-in (pendingCardSlug) or while the app is open.
+  const [openSlug, setOpenSlug] = useState<string | null>(() => { const slug = pendingCardSlug; pendingCardSlug = null; return slug })
+  useEffect(() => {
+    const subscription = Linking.addEventListener('url', ({ url }) => { const slug = cardSlugFromUrl(url); if (slug) setOpenSlug(slug) })
+    return () => subscription.remove()
+  }, [])
+  useEffect(() => {
+    if (!openSlug) return
+    const slug = openSlug
+    const open = (shop: Business) => { setShowProfile(false); setSelected(shop); setOpenSlug(null) }
+    const found = businesses.find((b) => b.slug === slug)
+    if (found) { open(found); return }
+    // Not in the list yet (the list is still loading, or this shop is outside it): ask for just this shop.
+    let active = true
+    void supabase.from('businesses').select('*').eq('slug', slug).eq('is_active', true).maybeSingle().then(({ data, error }) => {
+      if (!active) return
+      if (data) open(data as Business)
+      else if (!error) { setOpenSlug(null); showAlert('Shop not found', 'That loyalty card link is out of date or the shop is not on The Loyalty Loop yet.') }
+    })
+    return () => { active = false }
+  }, [openSlug, businesses])
+
   async function toggleFavourite(business: Business) {
     const isFav = favouriteIds.has(business.id)
     // Optimistic: the heart changes straight away, and goes back if saving fails.
@@ -3307,6 +3341,22 @@ function AppRoot() {
   // verdict (saved on this phone, per user) is used so the app opens at once.
   const [verdict, setVerdict] = useState<{ uid: string; ok: boolean } | null>(null)
   const [auth, setAuth] = useState<{ mode: 'signIn' | 'signUp'; reason?: string } | null>(null)
+
+  // A shop's join link opened while signed out: remember the shop, ask them to sign in,
+  // and AppHome opens it once they are in.
+  const sessionRef = useRef<Session | null>(null)
+  const [cardLinkWaiting, setCardLinkWaiting] = useState(false)
+  useEffect(() => {
+    const remember = (url: string | null) => {
+      const slug = cardSlugFromUrl(url)
+      if (!slug) return
+      pendingCardSlug = slug
+      setCardLinkWaiting(true)
+    }
+    void Linking.getInitialURL().then(remember)
+    const subscription = Linking.addEventListener('url', ({ url }) => { if (!sessionRef.current) remember(url) })
+    return () => subscription.remove()
+  }, [])
   const [locked, setLocked] = useState(false)
   const [checkingLock, setCheckingLock] = useState(false)
   // The biometric check has run for this user (it is local, so it is quick).
@@ -3317,6 +3367,12 @@ function AppRoot() {
   const optimisticToken = useRef<string | null>(null)
   const uid = session?.user.id ?? null
   if (uid) lastUserId.current = uid
+  sessionRef.current = session
+  useEffect(() => {
+    if (!cardLinkWaiting || checking) return
+    setCardLinkWaiting(false) // shown once, so Back from the sign-in screen is not trapped
+    if (!session && !auth) setAuth({ mode: 'signIn', reason: 'Sign in or create a free account to see this shop’s card.' })
+  }, [cardLinkWaiting, checking, session, auth])
 
   useEffect(() => {
     let active = true
