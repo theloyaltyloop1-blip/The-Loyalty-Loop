@@ -42,6 +42,7 @@ import {
   ShieldCheck,
   Star,
   Store,
+  Sparkles,
   Trash2,
   Users,
   type LucideIcon,
@@ -341,6 +342,7 @@ function ShopHome({
   const done = items.length - missing.length;
   const live = business.is_active !== false;
   const [rewardCount, setRewardCount] = useState<number | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     let active = true;
     void supabase
@@ -451,63 +453,29 @@ function ShopHome({
           onPress={() => onOpenPage("reviews")}
           wide={!isOwner}
         />
-        {isOwner ? (
-          <BigTile
-            icon={CalendarDays}
-            tile="green"
-            title="Classes"
-            detail="Publish a timetable and take bookings. Free."
-            onPress={() => onOpenPage("classes")}
-            wide
-          />
-        ) : null}
-        {isOwner ? (
-          <BigTile
-            icon={MapPin}
-            tile="orange"
-            title="Walk-past offer"
-            detail="Win new customers who walk by"
-            onPress={() => onOpenPage("walkpast")}
-            wide
-          />
-        ) : null}
       </View>
 
-      {isOwner ? (
-        <Pressable
-          testID="tour-poster-tile"
-          onPress={() => onOpenPage("poster")}
-          style={({ pressed }) => [styles.posterRow, pressed && styles.pressed]}
-        >
-          <View style={styles.posterIcon}>
-            <QrCode size={24} color={schemeColor("#fff", 'fg')} strokeWidth={2.2} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.posterTitle}>QR poster</Text>
-            <Text style={styles.posterDetail}>Print it so customers can join</Text>
-          </View>
-          <ChevronRight size={20} color={schemeColor('#1A2138', 'fg')} />
-        </Pressable>
-      ) : null}
-
-      {isOwner ? (
-        <Pressable
-          testID="tour-joinlink-tile"
-          onPress={() => onOpenPage("joinlink")}
-          style={({ pressed }) => [styles.posterRow, pressed && styles.pressed]}
-        >
-          <View style={styles.posterIcon}>
-            <Link2 size={24} color={schemeColor("#fff", 'fg')} strokeWidth={2.2} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.posterTitle}>Share link and button</Text>
-            <Text style={styles.posterDetail}>Bring customers in from your website</Text>
-          </View>
-          <ChevronRight size={20} color={schemeColor('#1A2138', 'fg')} />
-        </Pressable>
-      ) : null}
-
       <View style={styles.settingsGroupNoPadding}>
+        {isOwner ? (
+          <SettingsRow
+            testID="tour-poster-tile"
+            icon={QrCode}
+            tile="amber"
+            title="QR poster"
+            detail="Print it so customers can join"
+            onPress={() => onOpenPage("poster")}
+          />
+        ) : null}
+        {isOwner ? (
+          <SettingsRow
+            testID="tour-joinlink-tile"
+            icon={Link2}
+            tile="amber"
+            title="Share link and button"
+            detail="Bring customers in from your website"
+            onPress={() => onOpenPage("joinlink")}
+          />
+        ) : null}
         <SettingsRow
           icon={Store}
           tile="green"
@@ -538,6 +506,33 @@ function ShopHome({
           detail="Get help from The Loyalty Loop"
           onPress={() => onOpenPage("support")}
         />
+        {isOwner ? (
+          <SettingsRow
+            icon={Sparkles}
+            tile="orange"
+            title="More ways to grow"
+            detail={moreOpen ? "Tap to hide" : "Walk-past offer, classes and tastings"}
+            onPress={() => setMoreOpen((open) => !open)}
+          />
+        ) : null}
+        {isOwner && moreOpen ? (
+          <SettingsRow
+            icon={MapPin}
+            tile="orange"
+            title="Walk-past offer"
+            detail="Win new customers who walk by"
+            onPress={() => onOpenPage("walkpast")}
+          />
+        ) : null}
+        {isOwner && moreOpen ? (
+          <SettingsRow
+            icon={CalendarDays}
+            tile="green"
+            title="Classes and tastings"
+            detail="Optional: publish a timetable and take bookings"
+            onPress={() => onOpenPage("classes")}
+          />
+        ) : null}
         <SettingsRow
           icon={SettingsIcon}
           tile="slate"
