@@ -1240,6 +1240,7 @@ function ShopDetail({
   const [gallery, setGallery] = useState<BusinessPhoto[]>([])
   const [reviewRating, setReviewRating] = useState(5)
   const [hoursOpen, setHoursOpen] = useState(false)
+  const [shopTab, setShopTab] = useState<'card' | 'info' | 'photos' | 'reviews'>('card')
   const [composerOpen, setComposerOpen] = useState(false)
   const [allReviews, setAllReviews] = useState(false)
   const [reviewBody, setReviewBody] = useState('')
@@ -1317,6 +1318,15 @@ function ShopDetail({
     business.tiktok && { label: 'TikTok', value: business.tiktok, url: `https://www.tiktok.com/@${business.tiktok.replace(/^@|https?:\/\/(www\.)?tiktok\.com\/@?/i, '').replace(/\/$/, '')}` },
     business.youtube && { label: 'YouTube', value: business.youtube, url: externalUrl(business.youtube) },
   ].filter(Boolean) as { label: string; value: string; url: string }[]
+
+  const hasInfo = !!(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0))
+  const shopTabsAll = [
+    { id: 'card' as const, label: 'Card' },
+    ...(hasInfo ? [{ id: 'info' as const, label: 'Info' }] : []),
+    ...(membership && gallery.length > 0 ? [{ id: 'photos' as const, label: 'Photos' }] : []),
+    { id: 'reviews' as const, label: reviews.length ? `Reviews (${reviews.length})` : 'Reviews' },
+  ]
+  const shopTabShown = shopTabsAll.some(t => t.id === shopTab) ? shopTab : 'card'
 
   // memberships.promos_opted_out: when true the shop's announcements are neither
   // pushed nor added to this customer's inbox (deliver_shop_announcement trigger).
@@ -1748,6 +1758,14 @@ function ShopDetail({
             }
           />
         </View>
+        <View style={{ flexDirection: 'row', marginTop: 20, borderBottomWidth: 0.5, borderBottomColor: skin.ink }}>
+          {shopTabsAll.map((t) => (
+            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: shopTabShown === t.id }} onPress={() => setShopTab(t.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: shopTabShown === t.id ? skin.accent : 'transparent', marginBottom: -1 }}>
+              <Text numberOfLines={1} style={{ color: skin.ink, opacity: shopTabShown === t.id ? 1 : 0.6, fontSize: 14, fontWeight: shopTabShown === t.id ? '800' : '600' }}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {shopTabShown === 'card' ? <>
         {membership && spendShop && membership.redemption_blocked_reason ? (
           <Text style={[ss.spendHint, { marginTop: 16 }]}>Rewards here are paused for now: a refund or a corrected purchase reduced your spend. They unlock again as you spend.</Text>
         ) : null}
@@ -1796,6 +1814,9 @@ function ShopDetail({
           refresh={refresh}
         />
 
+        <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
+        </> : null}
+        {shopTabShown === 'info' ? <>
         {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={ss.visitSection}>
           <Text style={ss.sectionTitle}>Visit</Text>
           {mapDestination && hasMapCoordinates ? (
@@ -1830,18 +1851,21 @@ function ShopDetail({
           ) : null}
         </View> : null}
 
+        </> : null}
+        {shopTabShown === 'photos' ? <>
         {membership && gallery.length > 0 && <View style={ss.gallerySection}>
           <View style={ss.galleryHeading}><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={222} decelerationRate="fast" contentContainerStyle={{ gap: 12, marginTop: 12, paddingRight: 20 }} style={{ marginHorizontal: -20, paddingLeft: 20 }}>
-            {gallery.map((photo) => <View key={photo.id} style={[ss.shortCard, { width: 210, height: 270, borderRadius: 18 }]}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+            {gallery.map((photo) => <View key={photo.id} style={[ss.shortCard, { width: (Dimensions.get('window').width - 52) / 2, height: 220, borderRadius: 18 }]}>
               <Image source={{ uri: photo.url }} style={ss.shortImage} resizeMode="cover" />
             </View>)}
-          </ScrollView>
+          </View>
         </View>}
 
-        <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
+        </> : null}
         <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
 
+        {shopTabShown === 'reviews' ? <>
         <View style={ss.reviewsSection}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Text style={ss.sectionTitle}>Reviews{reviews.length ? ` · ${pageRating ? `${pageRating} ★ ` : ''}(${reviews.length})` : ''}</Text>
@@ -1911,6 +1935,7 @@ function ShopDetail({
             </View>
           )}
         </View>
+        </> : null}
       </KeyboardAwareScrollView>
       <ReceiptPrinter
         receipt={receipt}
