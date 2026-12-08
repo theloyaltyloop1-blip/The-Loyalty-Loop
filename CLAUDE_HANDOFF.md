@@ -116,6 +116,15 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-07 - Cold-email bot: new templates and weekday-mornings schedule (live data only) - LIVE (data; no code, no deploy)
+- Why: 495 cold emails since 21 Nov, 0 positive replies, 8% bounces on first emails, sending 7 days 9:00-19:00.
+- Changed (project tgukdabfvvoywawmzbdo): `outreach_templates` keys email-1-pain.txt (booking link only, no bullets, no signup link, about 60 words), email-2-features.txt ("my note last week" now "my email the other day", shorter, both links), email-3-story.txt (King's College School line kept; "school has formally approved the software", "answer every email usually the same day" and the shoppers-make-it-work claim removed). `outreach_settings`: weekdays_only false -> true, end_hour 19 -> 13 (start 9, daily_limit 35, delays 90-240 s and gaps [3,4] unchanged). 9:00-13:00 is 14,400 s, about 87 sends at the 165 s average gap, so 35 fit.
+- Checks run: templates rendered with the real `outreach-core.ts` `render`/`problems`/`hasOptOutLine` for a lead with and without a first name: no unfilled field, opt-out line present. Live rows read back, md5 equals the tested files. Hygiene: `buildBoard` and `outreach-send` skip any lead whose state has a stopped reason (27 stopped: 18 Bounced, 9 Said no; none labelled Bounced/Said no without a stop). Leads 1,521; never emailed 1,298; generic addresses (info@, hello@ etc.) 311, of which 178 never emailed. Nothing removed.
+- Not checked: no real email sent or previewed in a mailbox; effect on replies and bounces not yet known.
+- Note: a stop is keyed on the lead's main email; the do-not-contact list checks all of a lead's addresses.
+- Rollback (restores old text and schedule): `update outreach_templates t set content=b.content from outreach_templates_backup_20261207 b where t.key=b.key;` and `update outreach_settings s set weekdays_only=b.weekdays_only, start_hour=b.start_hour, end_hour=b.end_hour from outreach_settings_backup_20261207 b;`. Drop the two backup tables once happy.
+- Next (owner): decide whether to drop or verify the 178 never-emailed generic addresses; review reply and bounce rates after about a week. Next (Claude): none.
+
 ### 2026-12-08 - Business app Home: Customers tile overflow - LIVE by OTA (Business only; commit d9346a0 on branch `fix/home-customers-tile`, pushed to `origin/main`)
 - What: on the Home dashboard the three coloured tiles (`homeTile`, `apps/retailer/App.tsx`) let the label overflow in the narrow tile. Tile padding 14 to 12, `minWidth: 0` and `overflow: hidden` added; the three labels now stay on one line and shrink to 70% (`numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}`). Colours and borders untouched.
 - Branch: `fix/home-customers-tile` (worktree `wt-home-tile`). Files: `apps/retailer/App.tsx`, this file.
