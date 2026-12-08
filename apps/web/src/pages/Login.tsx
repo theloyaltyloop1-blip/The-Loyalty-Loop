@@ -6,14 +6,16 @@ import { EmailCodeStep } from '@/components/email-code-step'
 import { codeErrorMessage, isUnconfirmedEmail } from '@/lib/email-code'
 import { demoAuth, useDemoStatus } from '@/lib/demo-mode'
 import { DemoSignInNote } from '@/components/demo-banner'
+import { safeShopNext, stashShopNext, takeShopNext, withShopNext } from '@/lib/shop-next'
 
 export function Login() {
   const navigate = useNavigate()
   // A signed-out visitor sent here from a shop page goes back to that shop.
   // Only shop pages are accepted, so the link cannot send people elsewhere.
   const [params] = useSearchParams()
-  const nextParam = params.get('next')
-  const next = nextParam && /^\/dashboard\/shop\/[a-z0-9-]{1,100}$/i.test(nextParam) ? nextParam : null
+  const next = safeShopNext(params.get('next'))
+  // Kept for social sign-in and the email-code step, which return via /auth/callback.
+  React.useEffect(() => stashShopNext(next), [next])
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [remember, setRemember] = React.useState(true)
@@ -58,6 +60,7 @@ export function Login() {
       setError(error.message)
       return
     }
+    takeShopNext()
     await supabase.rpc('ensure_current_user_bootstrap')
     const { data: roles } = await supabase.from('user_roles').select('role').eq('user_id', data.user.id)
     void navigate(
@@ -130,7 +133,7 @@ export function Login() {
       </form>
 
       <AuthLinks>
-        <AuthLinkLine prompt="New here?" linkText="Sign up as a customer" to="/signup" />
+        <AuthLinkLine prompt="New here?" linkText="Sign up as a customer" to={withShopNext('/signup', next)} />
         <AuthLinkLine prompt="Run a shop?" linkText="Sign up your shop" to="/signup/owner" />
         <AuthMinorLink linkText="Forgot your password?" to="/forgot-password" />
       </AuthLinks>

@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/lib/auth-context'
 import { supabase, OAUTH_INTENT_KEY } from '@/lib/supabase'
 import { WhatsAppLinked } from '@/components/whatsapp-linked'
+import { takeShopNext } from '@/lib/shop-next'
 
 /** Handles Supabase email-confirmation AND OAuth (Google) redirects, once the
  * browser has stored the session from the redirect URL. Roles are loaded
@@ -19,6 +20,9 @@ export function AuthCallback() {
   const [whatsAppLinked, setWhatsAppLinked] = React.useState(false)
   const [whatsAppError, setWhatsAppError] = React.useState<string | null>(null)
   const whatsAppToken = searchParams.get('whatsapp_token')
+  // Read once, before any redirect below can run twice (StrictMode, re-renders).
+  const shopNext = React.useRef<string | null | undefined>(undefined)
+  if (shopNext.current === undefined) shopNext.current = takeShopNext()
 
   React.useEffect(() => {
     if (!session?.user) return
@@ -57,5 +61,5 @@ export function AuthCallback() {
   if (primaryRole === 'brand_head') return <Navigate to="/brand" replace />
   if (primaryRole === 'business_owner') return <Navigate to="/owner" replace />
   if (primaryRole === 'staff') return <Navigate to="/owner/scan" replace />
-  return <Navigate to="/dashboard" replace />
+  return <Navigate to={shopNext.current ?? '/dashboard'} replace />
 }

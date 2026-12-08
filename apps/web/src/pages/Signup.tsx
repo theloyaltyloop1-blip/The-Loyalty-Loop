@@ -6,6 +6,7 @@ import { EmailCodeStep } from '@/components/email-code-step'
 import { isExistingAccount } from '@/lib/email-code'
 import { demoAuth, useDemoStatus } from '@/lib/demo-mode'
 import { DemoSignInNote } from '@/components/demo-banner'
+import { safeShopNext, stashShopNext, withShopNext } from '@/lib/shop-next'
 
 export function Signup({ asOwner = false }: { asOwner?: boolean }) {
   const [searchParams] = useSearchParams()
@@ -20,6 +21,9 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
   const [checkEmailSent, setCheckEmailSent] = React.useState(false)
 
   const refCode = searchParams.get('ref')
+  // Shoppers arriving from a shop page finish on that shop. Owners never use it.
+  const next = asOwner ? null : safeShopNext(searchParams.get('next'))
+  React.useEffect(() => stashShopNext(next), [next])
   const demo = useDemoStatus()
   const [demoChosen, setDemoChosen] = React.useState(false)
 
@@ -169,7 +173,7 @@ export function Signup({ asOwner = false }: { asOwner?: boolean }) {
       </form>
 
       <AuthLinks>
-        <AuthLinkLine prompt="Already registered?" linkText="Log in" to="/login" />
+        <AuthLinkLine prompt="Already registered?" linkText="Log in" to={withShopNext('/login', next)} />
         {asOwner ? (
           <AuthLinkLine prompt="Just here to earn rewards?" linkText="Sign up as a customer" to="/signup" />
         ) : (
