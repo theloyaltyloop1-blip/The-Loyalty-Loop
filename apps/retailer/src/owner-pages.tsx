@@ -848,74 +848,84 @@ function BrandingPage({
       setBusy(null);
     }
   }
+  // The designer owns this whole screen (App.tsx renders it outside the app's scroll view) so the
+  // card preview and Save bar stay pinned while the options scroll. The shop-image sections
+  // live on its Images tab.
   return (
-    <View>
-      <PageHeader
-        title="Your shop design"
+    <View style={{ flex: 1 }}>
+      <CardDesigner
+        key={business.id}
+        business={business}
+        onSaved={onBusinessChanged}
+        preview={preview}
+        onStateChange={cardState}
         onBack={leaveBranding}
-      />
-      <CardDesigner key={business.id} business={business} onSaved={onBusinessChanged} preview={preview} onStateChange={cardState} />
-      <Section>
-        <Text style={styles.cardTitle}>Storefront preview</Text>
-        <View
-          style={[
-            styles.coverPreview,
-            { backgroundColor: business.brand_color || schemeColor('#2B3A67', 'bg') },
-          ]}
-        >
-          {business.cover_url ? (
-            <Image
-              source={{ uri: business.cover_url }}
-              style={styles.coverImage}
-            />
-          ) : (
-            <ImageIcon size={30} color={schemeColor("#fff", 'fg')} />
-          )}
-          <View style={styles.logoPreview}>
-            {business.logo_url ? (
-              <Image
-                source={{ uri: business.logo_url }}
-                style={styles.logoImage}
+        imagesContent={
+          <>
+            <Section>
+              <Text style={styles.cardTitle}>Storefront preview</Text>
+              <View
+                style={[
+                  styles.coverPreview,
+                  { backgroundColor: business.brand_color || schemeColor('#2B3A67', 'bg') },
+                ]}
+              >
+                {business.cover_url ? (
+                  <Image
+                    source={{ uri: business.cover_url }}
+                    style={styles.coverImage}
+                  />
+                ) : (
+                  <ImageIcon size={30} color={schemeColor("#fff", 'fg')} />
+                )}
+                <View style={styles.logoPreview}>
+                  {business.logo_url ? (
+                    <Image
+                      source={{ uri: business.logo_url }}
+                      style={styles.logoImage}
+                    />
+                  ) : (
+                    <Text style={styles.logoLetter}>{business.name.charAt(0)}</Text>
+                  )}
+                </View>
+              </View>
+              <Text style={styles.previewName}>{business.name}</Text>
+            </Section>
+            <Section>
+              <View style={styles.iconHeading}>
+                <Camera size={20} color={schemeColor('#2B3A67', 'fg')} />
+                <Text style={styles.cardTitle}>Shop logo</Text>
+              </View>
+              <Text style={styles.muted}>
+                Used on your listing, loyalty cards, news and rewards. A square image
+                works best.
+              </Text>
+              <PrimaryButton
+                label={business.logo_url ? "Replace logo" : "Choose logo"}
+                onPress={() => choose("logo_url")}
+                busy={busy === "logo_url"}
               />
-            ) : (
-              <Text style={styles.logoLetter}>{business.name.charAt(0)}</Text>
-            )}
-          </View>
-        </View>
-        <Text style={styles.previewName}>{business.name}</Text>
-      </Section>
-      <Section>
-        <View style={styles.iconHeading}>
-          <Camera size={20} color={schemeColor('#2B3A67', 'fg')} />
-          <Text style={styles.cardTitle}>Shop logo</Text>
-        </View>
-        <Text style={styles.muted}>
-          Used on your listing, loyalty cards, news and rewards. A square image
-          works best.
-        </Text>
-        <PrimaryButton
-          label={business.logo_url ? "Replace logo" : "Choose logo"}
-          onPress={() => choose("logo_url")}
-          busy={busy === "logo_url"}
-        />
-      </Section>
-      <Section>
-        <View style={styles.iconHeading}>
-          <ImageIcon size={20} color={schemeColor('#2B3A67', 'fg')} />
-          <Text style={styles.cardTitle}>Cover image</Text>
-        </View>
-        <Text style={styles.muted}>
-          Shown across the top of your shop page. A wide landscape image works
-          best.
-        </Text>
-        <PrimaryButton
-          label={
-            business.cover_url ? "Replace cover image" : "Choose cover image"
-          }
-          onPress={() => choose("cover_url")}
-          busy={busy === "cover_url"}
-        />
-      </Section>
+            </Section>
+            <Section>
+              <View style={styles.iconHeading}>
+                <ImageIcon size={20} color={schemeColor('#2B3A67', 'fg')} />
+                <Text style={styles.cardTitle}>Cover image</Text>
+              </View>
+              <Text style={styles.muted}>
+                Shown across the top of your shop page. A wide landscape image works
+                best.
+              </Text>
+              <PrimaryButton
+                label={
+                  business.cover_url ? "Replace cover image" : "Choose cover image"
+                }
+                onPress={() => choose("cover_url")}
+                busy={busy === "cover_url"}
+              />
+            </Section>
+          </>
+        }
+      />
     </View>
   );
 }

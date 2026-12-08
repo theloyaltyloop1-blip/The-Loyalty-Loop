@@ -3058,6 +3058,20 @@ function Dashboard({
           </Pressable>
         </View>
       ))}
+      {ownerPage === "branding" && selected && !loading ? (
+        // The card designer pins its preview and Save bar, so it scrolls itself.
+        <View style={styles.pinnedPage}>
+          <NativeOwnerPageView
+            page={ownerPage}
+            business={selected}
+            userId={session.user.id || "preview-user"}
+            onBack={() => setOwnerPage(null)}
+            onBusinessChanged={load}
+            onNavigate={navigateOnboarding}
+            preview={preview}
+          />
+        </View>
+      ) : (
       <KeyboardAwareScrollView
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
@@ -3195,6 +3209,7 @@ function Dashboard({
           ))
         )}
       </KeyboardAwareScrollView>
+      )}
       <View style={styles.tabs} accessibilityRole="tablist">
         {nav.map(({ id, icon: Icon, label, active }) => (
           <TourTarget key={id} id={`tab-${id === "settings" ? "shop" : id}`} style={{ flex: active ? 1.7 : 1 }}>
@@ -3472,6 +3487,8 @@ const styles = themed(() => StyleSheet.create({
   platformBannerClose: { width: 44, height: 44, marginVertical: -8, marginRight: -10, alignItems: "center", justifyContent: "center" },
   auth: { flexGrow: 1, padding: 28, justifyContent: "center" },
   screen: { padding: 22, paddingBottom: 112 },
+  // Room for the floating tab bar below a page that scrolls itself.
+  pinnedPage: { flex: 1, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 104 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   onboarding: { flexGrow: 1, padding: 28, justifyContent: "center" },
   onboardingMark: { width: 64, height: 64, borderRadius: 32, backgroundColor: schemeColor('#1A2138', 'bg'), alignItems: "center", justifyContent: "center", marginBottom: 42 },
