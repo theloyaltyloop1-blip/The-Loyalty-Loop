@@ -1240,7 +1240,7 @@ function ShopDetail({
   const [gallery, setGallery] = useState<BusinessPhoto[]>([])
   const [reviewRating, setReviewRating] = useState(5)
   const [hoursOpen, setHoursOpen] = useState(false)
-  const [shopTab, setShopTab] = useState<'card' | 'info' | 'photos' | 'reviews'>('card')
+  const [moreView, setMoreView] = useState<null | 'menu' | 'info' | 'photos' | 'reviews' | 'how'>(null)
   const [composerOpen, setComposerOpen] = useState(false)
   const [allReviews, setAllReviews] = useState(false)
   const [reviewBody, setReviewBody] = useState('')
@@ -1320,13 +1320,6 @@ function ShopDetail({
   ].filter(Boolean) as { label: string; value: string; url: string }[]
 
   const hasInfo = !!(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0))
-  const shopTabsAll = [
-    { id: 'card' as const, label: 'Card' },
-    ...(hasInfo ? [{ id: 'info' as const, label: 'Info' }] : []),
-    ...(membership && gallery.length > 0 ? [{ id: 'photos' as const, label: 'Photos' }] : []),
-    { id: 'reviews' as const, label: reviews.length ? `Reviews (${reviews.length})` : 'Reviews' },
-  ]
-  const shopTabShown = shopTabsAll.some(t => t.id === shopTab) ? shopTab : 'card'
 
   // memberships.promos_opted_out: when true the shop's announcements are neither
   // pushed nor added to this customer's inbox (deliver_shop_announcement trigger).
@@ -1721,7 +1714,7 @@ function ShopDetail({
             skin={skin}
             shop={business}
             card={hasDesign(business) ? <LoyaltyCard shop={business} value={membership && passStamps ? Math.min(value, threshold) : membership ? Math.round(Math.min(1, passProgress) * 100) : 0} target={membership && !passStamps ? 100 : threshold || 10} stamps={passStamps && !holding} label={holding ? (membership ? 'Loading your card…' : 'Join to start collecting') : passStamps && membership ? `${Math.min(value, threshold)} of ${threshold} stamps` : passLabel} reward={passStamps || !membership ? reward : passLabel} hero /> : null}
-            eyebrow={[business.category || 'Local business', openStatus(business.opening_hours)?.label].filter(Boolean).join(' · ')}
+            eyebrow={[business.category || 'Local business', pageRating ? `${pageRating} ★` : null, openStatus(business.opening_hours)?.label].filter(Boolean).join(' · ')}
             stamps={membership && passStamps && !holding ? { filled: Math.min(value, threshold), total: threshold } : null}
             wrapStamp={(i, stamp) => {
               const filled = Math.min(value, threshold)
@@ -1743,8 +1736,6 @@ function ShopDetail({
             )}
             fields={[
               ...(membership ? [{ label: 'Your code', value: stampCode || '…' }, { label: 'Next reward', value: nextTier?.title ?? (catalogLoading ? '…' : 'Coming soon') }] : []),
-              ...(pageRating ? [{ label: 'Rating', value: `${pageRating} (${reviews.length})` }] : []),
-              ...(business.features?.length ? [{ label: 'Good to know', value: business.features.map(id => featureBadge(id, business.halal_certifier)).slice(0, 2).join(', ') }] : []),
             ]}
             topBar={
               <>
@@ -1758,23 +1749,25 @@ function ShopDetail({
             }
           />
         </View>
+        <Pressable accessibilityRole="button" onPress={() => setMoreView('menu')} style={({ pressed }) => [{ marginTop: 24, alignItems: 'center', backgroundColor: skin.accent, borderRadius: 999, paddingVertical: 16 }, pressed && styles.pressed]}>
+          <Text style={{ color: skin.onAccent, fontSize: 16, fontWeight: '800' }}>More about this shop</Text>
+        </Pressable>
+        <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
         <ShopSkinProvider value={null}>
-        <View style={{ marginHorizontal: -20, marginTop: 20, marginBottom: -130, paddingHorizontal: 20, paddingBottom: 130, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.background, minHeight: 460 }}>
-        <View style={{ flexDirection: 'row', marginTop: 20, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          {shopTabsAll.map((t) => (
-            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: shopTabShown === t.id }} onPress={() => setShopTab(t.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: shopTabShown === t.id ? colors.foreground : 'transparent', marginBottom: -1 }}>
-              <Text numberOfLines={1} style={{ color: colors.foreground, opacity: shopTabShown === t.id ? 1 : 0.6, fontSize: 14, fontWeight: shopTabShown === t.id ? '800' : '600' }}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {shopTabShown === 'card' ? <>
-        {membership && spendShop && membership.redemption_blocked_reason ? (
-          <Text style={[styles.spendHint, { marginTop: 16 }]}>Rewards here are paused for now: a refund or a corrected purchase reduced your spend. They unlock again as you spend.</Text>
-        ) : null}
-        {business.birthday_reward_item || business.reward_model === 'stamp_legacy' || business.reward_model === 'points' || !business.reward_model ? (
-          <ShopBirthdayCard userId={userId} businessId={business.id} bonus={business.birthday_bonus} item={business.birthday_reward_item} member={!!membership}
-            unit={programmeId === 'points' || business.loyalty_type === 'points' ? 'points' : business.loyalty_type === 'tiered' ? 'visits' : 'stamps'} />
-        ) : null}
+        <Sheet visible={moreView !== null} onClose={() => setMoreView(null)} sheetStyle={[styles.sheet, { maxHeight: '92%', paddingHorizontal: 20 }]} dragArea="handle" dragAreaHeight={44}>
+          <View style={styles.sheetHandle} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            {moreView !== 'menu' ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => setMoreView('menu')} hitSlop={12}><ChevronLeftIcon size={24} color={colors.foreground} /></Pressable> : null}
+            <Text style={styles.sheetTitle}>{moreView === 'info' ? 'Info and opening hours' : moreView === 'photos' ? 'Photos' : moreView === 'reviews' ? 'Reviews' : moreView === 'how' ? 'How it works' : business.name}</Text>
+          </View>
+          <KeyboardAwareScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+          {moreView === 'menu' ? <>
+          <View style={[styles.contactList, { marginTop: 4 }]}>
+            {hasInfo ? <Pressable accessibilityRole="button" onPress={() => setMoreView('info')} style={styles.contactRow}><Text style={styles.contactLabel}>Info and opening hours</Text><ChevronRightIcon size={18} color={colors.foreground} /></Pressable> : null}
+            {membership && gallery.length > 0 ? <Pressable accessibilityRole="button" onPress={() => setMoreView('photos')} style={styles.contactRow}><Text style={styles.contactLabel}>Photos ({gallery.length})</Text><ChevronRightIcon size={18} color={colors.foreground} /></Pressable> : null}
+            <Pressable accessibilityRole="button" onPress={() => setMoreView('reviews')} style={styles.contactRow}><Text style={styles.contactLabel}>{reviews.length ? `Reviews (${reviews.length})` : 'Reviews'}</Text><ChevronRightIcon size={18} color={colors.foreground} /></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setMoreView('how')} style={[styles.contactRow, { borderBottomWidth: 0 }]}><Text style={styles.contactLabel}>How it works</Text><ChevronRightIcon size={18} color={colors.foreground} /></Pressable>
+          </View>
         {membership ? (
           <View style={[styles.contactList, { marginTop: 16 }]}>
             <Pressable accessibilityRole="button" onPress={addingToWallet ? undefined : addToWallet} style={styles.contactRow}>
@@ -1786,8 +1779,64 @@ function ShopDetail({
             </View>
           </View>
         ) : null}
+          </> : null}
+          {moreView === 'info' ? <>
         {business.description ? <Text style={[styles.description, { marginTop: 20 }]}>{business.description}</Text> : null}
 
+        {business.features?.length ? <Text style={[styles.description, { marginTop: 12 }]}>{business.features.map(id => featureBadge(id, business.halal_certifier)).join(' · ')}</Text> : null}
+        {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={styles.visitSection}>
+          {mapDestination && hasMapCoordinates ? (
+            <View style={[styles.mapEmbed, { height: 120 }]}>
+              <MapView
+                customMapStyle={QUIET_MAP_STYLE}
+                showsPointsOfInterest={false}
+                provider={PROVIDER_GOOGLE}
+                style={styles.nativeMap}
+                initialRegion={{ latitude: business.lat!, longitude: business.lng!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
+                scrollEnabled
+                rotateEnabled={false}
+              >
+                <ShopMarker business={business} description={business.address || undefined} />
+              </MapView>
+            </View>
+          ) : null}
+          {business.address ? <Text style={styles.mapAddress}>{business.address}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            {mapDestination ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Directions</Text></Pressable> : null}
+            {business.phone ? <Pressable accessibilityRole="link" accessibilityLabel={`Call ${business.phone}`} onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Call</Text></Pressable> : null}
+            {socialLinks.map((link) => <Pressable key={link.label} accessibilityRole="link" onPress={() => void Linking.openURL(link.url)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>{link.label}</Text></Pressable>)}
+          </View>
+          {business.opening_hours && Object.keys(business.opening_hours).length > 0 ? (
+            <View style={{ marginTop: 12 }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: hoursOpen }} onPress={() => setHoursOpen(v => !v)} style={[styles.contactList, styles.contactRow, { marginTop: 0, borderBottomWidth: 0 }]}>
+                <Text style={styles.contactLabel}>{openStatus(business.opening_hours)?.label || 'Opening hours'}</Text>
+                <Text style={styles.contactValue}>{hoursOpen ? 'Hide hours' : 'See hours'}</Text>
+              </Pressable>
+              {hoursOpen ? <OpeningHoursList hours={business.opening_hours} /> : null}
+            </View>
+          ) : null}
+        </View> : null}
+
+          </> : null}
+          {moreView === 'photos' ? <>
+        {membership && gallery.length > 0 && <View style={styles.gallerySection}>
+          <View style={styles.galleryHeading}><View /><Text style={styles.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+            {gallery.map((photo) => <View key={photo.id} style={[styles.shortCard, { width: (Dimensions.get('window').width - 52) / 2, height: 220, borderRadius: 18 }]}>
+              <Image source={{ uri: photo.url }} style={styles.shortImage} resizeMode="cover" />
+            </View>)}
+          </View>
+        </View>}
+
+          </> : null}
+          {moreView === 'how' ? <>
+        {membership && spendShop && membership.redemption_blocked_reason ? (
+          <Text style={[styles.spendHint, { marginTop: 16 }]}>Rewards here are paused for now: a refund or a corrected purchase reduced your spend. They unlock again as you spend.</Text>
+        ) : null}
+        {business.birthday_reward_item || business.reward_model === 'stamp_legacy' || business.reward_model === 'points' || !business.reward_model ? (
+          <ShopBirthdayCard userId={userId} businessId={business.id} bonus={business.birthday_bonus} item={business.birthday_reward_item} member={!!membership}
+            unit={programmeId === 'points' || business.loyalty_type === 'points' ? 'points' : business.loyalty_type === 'tiered' ? 'visits' : 'stamps'} />
+        ) : null}
         {cardLinking.enabled && cardLinking.linkedShopIds.has(business.id) ? (
           cardLinking.cards.length === 0 ? (
             <View style={styles.autoEarnCard}>
@@ -1821,61 +1870,12 @@ function ShopDetail({
           refresh={refresh}
         />
 
-        <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
-        </> : null}
-        {shopTabShown === 'info' ? <>
-        {(mapDestination || business.phone || socialLinks.length > 0 || (business.opening_hours && Object.keys(business.opening_hours).length > 0)) ? <View style={styles.visitSection}>
-          <Text style={styles.sectionTitle}>Visit</Text>
-          {mapDestination && hasMapCoordinates ? (
-            <View style={[styles.mapEmbed, { height: 120 }]}>
-              <MapView
-                customMapStyle={QUIET_MAP_STYLE}
-                showsPointsOfInterest={false}
-                provider={PROVIDER_GOOGLE}
-                style={styles.nativeMap}
-                initialRegion={{ latitude: business.lat!, longitude: business.lng!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
-                scrollEnabled
-                rotateEnabled={false}
-              >
-                <ShopMarker business={business} description={business.address || undefined} />
-              </MapView>
-            </View>
-          ) : null}
-          {business.address ? <Text style={styles.mapAddress}>{business.address}</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-            {mapDestination ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Directions</Text></Pressable> : null}
-            {business.phone ? <Pressable accessibilityRole="link" accessibilityLabel={`Call ${business.phone}`} onPress={() => void Linking.openURL(`tel:${business.phone}`)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>Call</Text></Pressable> : null}
-            {socialLinks.map((link) => <Pressable key={link.label} accessibilityRole="link" onPress={() => void Linking.openURL(link.url)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>{link.label}</Text></Pressable>)}
-          </View>
-          {business.opening_hours && Object.keys(business.opening_hours).length > 0 ? (
-            <View style={{ marginTop: 12 }}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: hoursOpen }} onPress={() => setHoursOpen(v => !v)} style={[styles.contactList, styles.contactRow, { marginTop: 0, borderBottomWidth: 0 }]}>
-                <Text style={styles.contactLabel}>{openStatus(business.opening_hours)?.label || 'Opening hours'}</Text>
-                <Text style={styles.contactValue}>{hoursOpen ? 'Hide hours' : 'See hours'}</Text>
-              </Pressable>
-              {hoursOpen ? <OpeningHoursList hours={business.opening_hours} /> : null}
-            </View>
-          ) : null}
-        </View> : null}
-
-        </> : null}
-        {shopTabShown === 'photos' ? <>
-        {membership && gallery.length > 0 && <View style={styles.gallerySection}>
-          <View style={styles.galleryHeading}><Text style={styles.sectionTitle}>From the shop</Text><Text style={styles.galleryCount}>{gallery.length} {gallery.length === 1 ? 'photo' : 'photos'}</Text></View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
-            {gallery.map((photo) => <View key={photo.id} style={[styles.shortCard, { width: (Dimensions.get('window').width - 52) / 2, height: 220, borderRadius: 18 }]}>
-              <Image source={{ uri: photo.url }} style={styles.shortImage} resizeMode="cover" />
-            </View>)}
-          </View>
-        </View>}
-
-        </> : null}
-        <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
-
-        {shopTabShown === 'reviews' ? <>
+        <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => { setMoreView(null); setBookingsOpen(true) }} />
+          </> : null}
+          {moreView === 'reviews' ? <>
         <View style={styles.reviewsSection}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <Text style={styles.sectionTitle}>Reviews{reviews.length ? ` · ${pageRating ? `${pageRating} ★ ` : ''}(${reviews.length})` : ''}</Text>
+            <Text style={styles.sectionTitle}>{pageRating ? `${pageRating} ★ · ` : ''}{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</Text>
             {membership ? <Pressable accessibilityRole="button" onPress={() => setComposerOpen(v => !v)} style={({ pressed }) => [styles.directionsButton, { marginTop: 0, paddingVertical: 8 }, pressed && styles.pressed]}><Text style={styles.directionsButtonText}>{composerOpen ? 'Close' : myReview ? 'Edit yours' : 'Write a review'}</Text></Pressable> : null}
           </View>
           {!membership ? (
@@ -1942,8 +1942,9 @@ function ShopDetail({
             </View>
           )}
         </View>
-        </> : null}
-        </View>
+          </> : null}
+          </KeyboardAwareScrollView>
+        </Sheet>
         </ShopSkinProvider>
       </KeyboardAwareScrollView>
       <ReceiptPrinter
