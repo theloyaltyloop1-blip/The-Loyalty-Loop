@@ -84,6 +84,7 @@ import * as AppleAuthentication from 'expo-apple-authentication'
 import { getUsageAnalyticsConsent, setUsageAnalyticsConsent, trackUsageEvent } from './src/usage-analytics'
 import { syncShopperWidget } from './src/widgets/state'
 import { Sheet } from './src/components/Sheet'
+import { ClassesSection, MyBookingsSheet } from './src/components/Classes'
 import { BirthdayPicker, ShopBirthdayCard, formatBirthday, useMyBirthday } from './src/components/Birthday'
 import { AppAlertHost, showAlert } from './src/components/AppAlert'
 import { EmailCodeStep } from './src/components/EmailCodeStep'
@@ -787,6 +788,7 @@ const SETTINGS_TITLES: Record<SettingsView, string> = { root: 'Your account', ca
 function SettingsSheet({ visible, session, userId, stampCode, onClose, initialView = 'root', cardLinking, onLinkCard, onViewRequested, country }: { country: ReturnType<typeof useCountry>; visible: boolean; session: Session; userId: string; stampCode: string | null; onClose: () => void; initialView?: SettingsView; cardLinking: CardLinking; onLinkCard: () => void; onViewRequested: (id:string) => void }) {
   const [view, setView] = useState<SettingsView>('root')
   const [showRequests, setShowRequests] = useState(false)
+  const [showBookings, setShowBookings] = useState(false)
   const [biometricEnabled, setBiometricEnabled] = useState(false)
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false)
   const whirlSettings = useWhirlSettings()
@@ -925,6 +927,9 @@ function SettingsSheet({ visible, session, userId, stampCode, onClose, initialVi
                   <ChevronRightIcon color={colors.primaryText} size={18} />
                 </Pressable>
               </LinearGradient>
+              <SettingsGroup title="Classes">
+                <SettingsRow tile="green" icon={(c) => <HeartIcon color={c} size={18} />} title="My bookings" detail="See and cancel your class places" onPress={() => setShowBookings(true)} last />
+              </SettingsGroup>
               <SettingsGroup title="Birthday">
                 <SettingsRow tile="amber" icon={(c) => <GiftIcon color={c} size={18} />} title="Your birthday" detail={formatBirthday(birthday) ?? 'Add it and shops can give you a birthday treat'} onPress={() => setView('birthday')} last />
               </SettingsGroup>
@@ -1126,6 +1131,7 @@ function SettingsSheet({ visible, session, userId, stampCode, onClose, initialVi
         </KeyboardAwareScrollView>
       </SafeAreaView>
       {/* Nested inside the settings sheet so it presents on top of it. */}
+      <MyBookingsSheet visible={visible && showBookings} onClose={() => setShowBookings(false)} />
       <RequestedShopsSheet visible={visible && showRequests} onClose={() => setShowRequests(false)} onViewShop={id => { setShowRequests(false); onViewRequested(id) }} />
     </Sheet>
   )
@@ -1227,6 +1233,7 @@ function ShopDetail({
   const { isDark } = useTheme()
   const [busy, setBusy] = useState(false)
   const [addingToWallet, setAddingToWallet] = useState(false)
+  const [bookingsOpen, setBookingsOpen] = useState(false)
   const [catalog, setCatalog] = useState<RewardCatalogItem[]>([])
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [reviews, setReviews] = useState<ShopReview[]>([])
@@ -1582,6 +1589,16 @@ function ShopDetail({
     }
   }
 
+  /** Booking a class joins the shop first (same save as the Join button); throws so the booking sheet can say why. */
+  async function joinForBooking() {
+    const { error } = await supabase.from('memberships').upsert({ user_id: userId, business_id: business.id }, { onConflict: 'user_id,business_id' })
+    if (error && error.code !== '23505') throw error
+    const { data: row, error: readError } = await supabase.from('memberships').select('*').eq('user_id', userId).eq('business_id', business.id).maybeSingle()
+    if (readError) throw readError
+    if (row) onJoined(row as Membership)
+    void refresh()
+  }
+
   async function addToWallet() {
     setAddingToWallet(true)
     try {
@@ -1825,6 +1842,9 @@ function ShopDetail({
             </View>)}
           </View>
         </View>}
+
+        <ClassesSection business={business} isMember={!!membership} joinShop={joinForBooking} onOpenBookings={() => setBookingsOpen(true)} />
+        <MyBookingsSheet visible={bookingsOpen} onClose={() => setBookingsOpen(false)} />
 
         <View style={ss.reviewsSection}>
           <Text style={ss.sectionTitle}>Reviews</Text>

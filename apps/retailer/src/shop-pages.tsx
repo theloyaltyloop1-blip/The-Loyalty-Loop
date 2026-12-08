@@ -27,6 +27,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  CalendarDays,
   Fingerprint,
   Moon,
   Gift,
@@ -450,6 +451,16 @@ function ShopHome({
           onPress={() => onOpenPage("reviews")}
           wide={!isOwner}
         />
+        {isOwner ? (
+          <BigTile
+            icon={CalendarDays}
+            tile="green"
+            title="Classes"
+            detail="Publish a timetable and take bookings. Free."
+            onPress={() => onOpenPage("classes")}
+            wide
+          />
+        ) : null}
         {isOwner ? (
           <BigTile
             icon={MapPin}

@@ -2,6 +2,7 @@ import { WhirlEmpty } from "./Whirl";
 import { AppSwitch } from "./components/AppSwitch";
 import { WhirlProgress, WhirlSpinner } from '../../../packages/whirl/native'
 import { CardDesigner } from "./CardDesigner";
+import { ClassesPage } from "./ClassesPage";
 import { showAlert } from "./components/AppAlert";
 import { Explainer, type ExplainerKind } from "./components/Explainers";
 import { buildShopArgs, parseAmount, PROGRAMMES, programmeIdFor, type ProgrammeId } from "@loyalty-loop/loyalty";
@@ -82,7 +83,8 @@ export type NativeOwnerPage =
   | "joinlink"
   | "help"
   | "closure"
-  | "walkpast";
+  | "walkpast"
+  | "classes";
 
 export type NativeOnboardingDestination =
   | "analytics"
@@ -2835,6 +2837,7 @@ export function NativeOwnerPageView({
         help: HelpPage,
         closure: ShopClosurePage,
         walkpast: WalkPastPage,
+        classes: ClassesPage,
       })[page],
     [page],
   );
