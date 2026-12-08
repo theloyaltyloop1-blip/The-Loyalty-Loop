@@ -116,6 +116,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-08 - Home card tiles: bigger progress count - NOT committed (branch `home-card-count`, from origin/main 3812288)
+- Why: owner said "0/8" on the home tiles was too small and "10/10" overflowed.
+- What: `apps/shopper/src/components/HomeCollection.tsx` only. `CardTile` count pill now 18pt `SANS_HEAVY` value plus a 12pt `SANS_MEDIUM` "/8" (points add " pts"), one line, `adjustsFontSizeToFit` (min 0.6), pill max width 136 so it stays inside the 156 tile; still absolute bottom-right, so no layout jump. Hero `RewardHeroCard`: dots only up to 8 stamps (was 12); 9+ uses the progress bar and its "10 / 10" text.
+- Left alone: designed-card tiles (`DesignedCardMini` / `packages/card-design/LoyaltyCard.tsx`) already shrink or wrap stamps up to 20, and are shared with the Business app.
+- Checks: `npx tsc --noEmit` in apps/shopper passes. Walked the code by hand for 0/8, 8/8, 10/10, 12/12, £18/£20, 100/250 pts. NOT run: any render, Expo web, phone. Font shrink on Android/iOS is unseen. JS only, OTA-eligible; needs the owner's yes to commit, push or publish.
 ### 2026-12-07 - Firecrawl v1 to v2 search migration (deep-business-report) - LIVE (function v32 deployed 2026-12-08; commit cdbbbe5)
 - Why: Firecrawl's v1 API returns HTTP 410 from Thu 10 Dec 2026, 15:00 UTC (per its migrate-to-v2 guide). Until the function is redeployed, the owner-only Deep AI Business Report would return no web results after that time.
 - What: the only live v1 call in the repo was `firecrawlSearch()` in `supabase/functions/deep-business-report/index.ts`. Two lines changed: URL `/v1/search` to `/v2/search`; result read from `json.data ?? []` to `json.data?.web ?? []`. Body (`query`, `limit: 5`, `scrapeOptions.formats: ["markdown"]`), Bearer auth, `FIRECRAWL_API_KEY` handling and the `FirecrawlResult` shape are unchanged. Docs checked 2026-12-07: v2 returns `data.web`, results keep url/title/description/markdown, string formats still valid, default limit is now 10 (we pass 5), Bearer header unchanged. Cost note: 2 credits per 10 results plus 1 per scraped page.

@@ -119,7 +119,7 @@ const TILE_TONES = themed(() => [
   { bg: colors.card, ink: colors.ink, sub: colors.muted },
 ])
 const DESIGN_TILE_W = 180
-function CardTile<T extends RailShop>({ shop, label, hint, tone, onSelect, member, catalog }: { shop: T; label: string; hint: string | null; tone: { bg: string; ink: string }; onSelect: (shop: T) => void; member?: HomeMember; catalog: HomeTier[] }) {
+function CardTile<T extends RailShop>({ shop, label, count, tone, onSelect, member, catalog }: { shop: T; label: string; count: { value: string; of: string } | null; tone: { bg: string; ink: string }; onSelect: (shop: T) => void; member?: HomeMember; catalog: HomeTier[] }) {
   const [failed, setFailed] = useState(false)
   // A shop that designed its own card: the tile is that card in miniature, with real progress.
   if (hasDesign(shop)) {
@@ -138,7 +138,7 @@ function CardTile<T extends RailShop>({ shop, label, hint, tone, onSelect, membe
     {showLogo
       ? <Image accessibilityIgnoresInvertColors source={{ uri: shop.logo_url!, cache: 'force-cache' }} style={s.cardTileLogo} resizeMode="contain" onError={() => setFailed(true)} />
       : <Text style={[s.cardTileName, { color: ink }, face]} numberOfLines={3} adjustsFontSizeToFit>{shop.name}</Text>}
-    {hint && <View style={s.cardTilePill}><Text style={[s.cardTilePillText, face]}>{hint}</Text></View>}
+    {count && <View style={s.cardTilePill}><Text style={[s.cardTilePillText, face]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{count.value}<Text style={s.cardTilePillOf}>{count.of}</Text></Text></View>}
   </Pressable>
 }
 
@@ -150,8 +150,8 @@ export function CardRail<T extends RailShop>({ shops, memberships, catalog, onSe
       const tone = TILE_TONES[i % TILE_TONES.length]
       const money = (v: number) => shopMoney(shop.country_code)(v).replace(/\.00$/, '')
       const value = progress.threshold === null ? null : progress.spend ? money(progress.value) : String(progress.value)
-      const of = progress.threshold === null ? null : progress.spend ? `/${money(progress.threshold)}` : `/${progress.threshold}`
-      return <CardTile key={shop.id} shop={shop} label={progress.label} hint={value !== null ? `${value}${of}` : null} tone={tone} onSelect={onSelect} member={memberships.find(m => m.business_id === shop.id)} catalog={catalog} />
+      const of = progress.threshold === null ? null : progress.spend ? `/${money(progress.threshold)}` : `/${progress.threshold}${progress.unit === 'points' ? ' pts' : ''}`
+      return <CardTile key={shop.id} shop={shop} label={progress.label} count={value !== null && of !== null ? { value, of } : null} tone={tone} onSelect={onSelect} member={memberships.find(m => m.business_id === shop.id)} catalog={catalog} />
     })}
   </ScrollView>
 }
@@ -178,7 +178,7 @@ function RewardHeroCard<T extends RailShop>({ card, onSelect, onEdit, pinned, wi
   // A chosen card can belong to a shop with no reward target to count down to.
   const big = threshold == null ? 'Your card' : ready ? 'Ready!' : progress.spend ? money(left) : progress.unit === 'points' ? `${left} pts` : `${left} more`
   const line = threshold == null ? `${progress.offer || progress.label}.`.replace(/\.\.$/, '.') : ready ? `${progress.title || 'Your reward'} is waiting.` : progress.spend || progress.unit === 'points' ? `to go for ${reward}.` : `for ${reward}.`
-  const dots = threshold != null && !progress.spend && progress.unit !== 'points' && threshold <= 12
+  const dots = threshold != null && !progress.spend && progress.unit !== 'points' && threshold <= 8
   // The whole card grows into the page, not just its button.
   const cardRef = useRef<View>(null)
   return <View ref={cardRef} style={[s.nextCard, width != null && { width, marginBottom: 0 }]}>
@@ -372,8 +372,9 @@ const s = themed(() => StyleSheet.create({
   cardTile: { width: 156, height: 156, borderRadius: 22, borderWidth: 2, borderColor: '#0F2A3A', padding: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   cardTileLogo: { width: '100%', height: '100%' },
   cardTileName: { fontFamily: SANS_HEAVY, fontSize: 22, lineHeight: 26, letterSpacing: -0.5, textAlign: 'center' },
-  cardTilePill: { position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: '#0F2A3A' },
-  cardTilePillText: { color: '#FFFFFF', fontFamily: SANS_MEDIUM, fontSize: 11, fontVariant: ['tabular-nums'] },
+  cardTilePill: { position: 'absolute', right: 8, bottom: 8, maxWidth: 136, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#0F2A3A' },
+  cardTilePillText: { color: '#FFFFFF', fontFamily: SANS_HEAVY, fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'] },
+  cardTilePillOf: { fontFamily: SANS_MEDIUM, fontSize: 12, opacity: 0.85 },
   nextDots: { flexDirection: 'row', gap: 6 },
   nextDot: { flex: 1, aspectRatio: 1, maxWidth: 26, borderRadius: 999, borderWidth: 1.5, borderColor: schemeColor('rgba(26,33,56,0.2)', 'border') },
   nextDotOn: { backgroundColor: schemeColor('#1A2138', 'bg'), borderColor: schemeColor('#1A2138', 'bg') },
