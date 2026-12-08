@@ -11,15 +11,17 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.theloyaltyloop.shopper",
       "usesAppleSignIn": true,
-      "associatedDomains": ["applinks:www.the-loyalty-loop.com"],
+      "associatedDomains": [
+        "applinks:www.the-loyalty-loop.com"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "18"
+      "buildNumber": "19"
     },
     "android": {
       "package": "com.theloyaltyloop.shopper",
-      "versionCode": 136,
+      "versionCode": 137,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F8E4C6",
@@ -31,8 +33,17 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "www.the-loyalty-loop.com", "pathPrefix": "/card/" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "www.the-loyalty-loop.com",
+              "pathPrefix": "/card/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
