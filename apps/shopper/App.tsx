@@ -1443,7 +1443,9 @@ function ShopDetail({
 
   const myReview = reviews.find((review) => review.user_id === userId)
   // Worked out from the reviews loaded on this page, so it updates as soon as someone posts.
-  const pageRating = ratingLabel(ratingStats(reviews.map((review) => ({ business_id: business.id, rating: review.rating }))).get(business.id) ?? {})
+  const pageStats = ratingStats(reviews.map((review) => ({ business_id: business.id, rating: review.rating }))).get(business.id)
+  // "★ 4.6 · 12 reviews" in the line at the top of the page; nothing until someone has reviewed.
+  const pageRating = pageStats ? `★ ${pageStats.rating_avg.toFixed(1)} · ${pageStats.rating_count} ${pageStats.rating_count === 1 ? 'review' : 'reviews'}` : null
 
   async function saveReview() {
     const cleaned = reviewBody.trim()
@@ -1690,7 +1692,7 @@ function ShopDetail({
             skin={skin}
             shop={business}
             card={hasDesign(business) ? <LoyaltyCard shop={business} value={membership && passStamps ? Math.min(value, threshold) : membership ? Math.round(Math.min(1, passProgress) * 100) : 0} target={membership && !passStamps ? 100 : threshold || 10} stamps={passStamps && !holding} label={holding ? (membership ? 'Loading your card…' : 'Join to start collecting') : passStamps && membership ? `${Math.min(value, threshold)} of ${threshold} stamps` : passLabel} reward={passStamps || !membership ? reward : passLabel} hero /> : null}
-            eyebrow={[business.category || 'Local business', openStatus(business.opening_hours)?.label].filter(Boolean).join(' · ')}
+            eyebrow={[pageRating, business.category || 'Local business', openStatus(business.opening_hours)?.label].filter(Boolean).join(' · ')}
             stamps={membership && passStamps && !holding ? { filled: Math.min(value, threshold), total: threshold } : null}
             wrapStamp={(i, stamp) => {
               const filled = Math.min(value, threshold)
@@ -1712,7 +1714,6 @@ function ShopDetail({
             )}
             fields={[
               ...(membership ? [{ label: 'Your code', value: stampCode || '…' }, { label: 'Next reward', value: nextTier?.title ?? (catalogLoading ? '…' : 'Coming soon') }] : []),
-              ...(pageRating ? [{ label: 'Rating', value: `${pageRating} (${reviews.length})` }] : []),
               ...(business.features?.length ? [{ label: 'Good to know', value: business.features.map(id => featureBadge(id, business.halal_certifier)).slice(0, 2).join(', ') }] : []),
             ]}
             topBar={

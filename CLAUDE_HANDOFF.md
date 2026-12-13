@@ -119,6 +119,13 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-13 - Shopper shop page: star rating and review count in the top line - NOT shipped
+- What: the top line of the shop's card page now starts with "★ 4.6 · 12 reviews", followed by the category and open status. The old "Rating" row under the card is removed; it showed the count twice ("★ 4.6 (12) (12)"). Nothing is shown until the shop has a review. The rating comes from the reviews loaded on the page, so it updates when someone posts.
+- Branch `feat/card-page-rating` (worktree `../wt-card-rating`), not committed. File: `apps/shopper/App.tsx` (ShopDetail).
+- Checks run: `npx tsc --noEmit` in apps/shopper passed. Not run: the app. Not checked on a phone. The top line is one line in small capitals; the rating comes first so a long category or opening-hours label is what gets cut off.
+- JS only: can ship by OTA.
+- Next: owner says yes to commit, push and OTA (owner).
+
 ### 2026-12-09 - Removed: shop page and card designer redesigns, free classes, join page/embed/developer page - LIVE (website and OTAs, commit f882f56)
 - Owner's yes (relayed by the main session) for commit, push and every OTA. Pushed f882f56 to main; Vercel deployed. Checked live: `/card/test-shop` and `/developer` show "Page not found", `/embed/*` files gone, home and `/legal/terms` load, both `.well-known` files still served as JSON.
 - OTAs (production, `--environment production`, one at a time, runtime read each time; group IDs android / ios): shopper 1.0.4 `f08262d3-3c43-4d46-8acc-b5f1a13217c3` / `af8fa3aa-ad4a-4c35-9815-a114196299dd`; 1.0.3 `460e79d7-0123-41a4-a875-3c5951b6ca83` / `0125e8dc-8155-417f-b6fc-10aaddf456c0`; 1.0.2 `6d4b16c6-1f4d-4aa6-9402-c0971bfe8035` / `ede3b055-c5f9-4726-b7e6-8d4bde3fe88c`; 1.0.1 `7cbc4f42-b31d-4008-a16d-352a538ff893` / `44df893c-748a-4e67-919e-4baae3d659ab`. Business 1.0.2 `253088a0-6adf-4548-a36b-c8a2c99a1754` / `30d6fd4a-9295-4d02-9f25-faa92e3694e4`; 1.0.1 `7305c04c-3759-4229-9acc-a3e4d83d7103` / `a9d5b930-36a6-4983-8d21-2b69508cdca3`. 1.0.4 was published on purpose: the accidental 2026-12-08 1.0.4 update carried the redesign code. app.json restored to 1.0.4 / 1.0.2 after each (git clean).
