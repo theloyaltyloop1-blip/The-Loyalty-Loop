@@ -119,6 +119,14 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-13 - Shopper shop page: "From the shop" photos are a swipe deck - NOT shipped
+- What: the members-only "From the shop" photos were a long vertical list of tall cards. They are now a stack: the top photo can be swiped left or right (it tilts and flies off), the next one moves up, and the swiped photo goes to the back so the deck loops. Counter "01 / 05" and the shop name stay on the card; the top card says "Swipe for more" when there is more than one photo. One photo shows on its own with no swipe. Screen readers can move to the next photo with the adjust action. Subheading now says "Swipe through their latest moments".
+- Branch `feat/photo-deck` (worktree `../wt-card-rating`), not committed. Files: new `apps/shopper/src/components/PhotoDeck.tsx` (gesture-handler Pan + Reanimated, the same libraries as `Sheet.tsx`); `apps/shopper/App.tsx` (ShopDetail uses it; unused `shortsFeed` style removed).
+- Horizontal swipes only start after 12 px sideways and give way after 14 px up or down, so the page still scrolls normally over the deck.
+- Checks run: `npx tsc --noEmit` in apps/shopper passed. Not run: the app. Not checked on a phone (swipe feel, flicker when a card goes to the back).
+- JS only (no new packages): can ship by OTA.
+- Next: owner says yes to commit, push and OTA (owner).
+
 ### 2026-12-13 - Shopper shop page: star rating and review count in the top line - LIVE by OTA (commit f046f3d on main)
 - What: the top line of the shop's card page now starts with "★ 4.6 · 12 reviews", followed by the category and open status. The old "Rating" row under the card is removed; it showed the count twice ("★ 4.6 (12) (12)"). Nothing is shown until the shop has a review. The rating comes from the reviews loaded on the page, so it updates when someone posts.
 - Commit f046f3d pushed to main (branch `feat/card-page-rating`). File: `apps/shopper/App.tsx` (ShopDetail). Business app not touched.

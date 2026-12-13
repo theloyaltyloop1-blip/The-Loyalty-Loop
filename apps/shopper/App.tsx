@@ -41,6 +41,7 @@ import { useQuickCards } from './src/quick-cards'
 import { shopMoney } from './src/money'
 import { useCountry } from './src/use-country'
 import { ratingLabel, ratingStats } from './src/ratings'
+import { PhotoDeck } from './src/components/PhotoDeck'
 import { KeyboardAwareScrollView } from './src/components/KeyboardAware'
 import { SkeletonBlock, SkeletonScreen } from './src/components/Skeleton'
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -1818,13 +1819,8 @@ function ShopDetail({
         </View> : null}
 
         {membership && gallery.length > 0 && <View style={ss.gallerySection}>
-          <View style={ss.galleryHeading}><View><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.gallerySubheading}>Scroll through their latest moments</Text></View><Text style={ss.galleryCount}>{gallery.length} photos</Text></View>
-          <View style={ss.shortsFeed}>
-            {gallery.map((photo, index) => <View key={photo.id} style={ss.shortCard}>
-              <Image source={{ uri: photo.url }} style={ss.shortImage} resizeMode="cover" />
-              <View style={ss.shortOverlay}><Text style={ss.shortIndex}>{String(index + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}</Text><Text style={ss.shortShopName}>{business.name}</Text></View>
-            </View>)}
-          </View>
+          <View style={ss.galleryHeading}><View><Text style={ss.sectionTitle}>From the shop</Text><Text style={ss.gallerySubheading}>Swipe through their latest moments</Text></View><Text style={ss.galleryCount}>{gallery.length} photos</Text></View>
+          <PhotoDeck photos={gallery} shopName={business.name} styles={{ card: ss.shortCard, image: ss.shortImage, overlay: ss.shortOverlay, index: ss.shortIndex, name: ss.shortShopName }} />
         </View>}
 
         <View style={ss.reviewsSection}>
@@ -3740,7 +3736,6 @@ const styles = themed(() => StyleSheet.create({
   galleryHeading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   gallerySubheading: { color: schemeColor('#000000', 'fg'), fontSize: 12.5, marginTop: 3 },
   galleryCount: { color: colors.primaryText, fontSize: 12, fontWeight: '800' },
-  shortsFeed: { gap: 16, marginTop: 12 },
   shortCard: { height: 430, borderRadius: 22, overflow: 'hidden', backgroundColor: schemeColor('#DFE3DA', 'bg'), position: 'relative' },
   shortImage: { width: '100%', height: '100%' },
   shortOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 94, paddingHorizontal: 16, paddingVertical: 16, justifyContent: 'flex-end', backgroundColor: schemeColor('rgba(20,20,18,0.42)', 'bg') },
