@@ -376,6 +376,7 @@ type Business = {
   category?: string | null
   description?: string | null
   address?: string | null
+  google_place_id?: string | null
   lat?: number | null
   lng?: number | null
   website?: string | null
@@ -1204,6 +1205,7 @@ function ShopDetail({
   programmeVersion = 0,
   seedCatalog,
   openAtCode = false,
+  openAtReviews = false,
 }: {
   business: Business
   userId: string
@@ -1224,6 +1226,8 @@ function ShopDetail({
   seedCatalog: Pick<RewardCatalogItem, 'title' | 'stamp_threshold' | 'spend_threshold_pence' | 'points_cost'>[] | null
   /** Opened from "Show my card": scroll straight to the code. */
   openAtCode?: boolean
+  /** Opened from the review prompt notification: scroll to Reviews. */
+  openAtReviews?: boolean
 }) {
   const { isDark } = useTheme()
   const [busy, setBusy] = useState(false)
@@ -1266,6 +1270,22 @@ function ShopDetail({
       if (target > 0) scrollRef.current?.scrollTo({ y: target, animated: false })
     }, () => undefined)
   }
+  // The review prompt notification opens the page at Reviews, once per shop opened.
+  // Photos above Reviews load a moment later and push it down, so the scroll reads
+  // the section's latest position when it fires.
+  const scrolledToReviews = useRef<string | null>(null)
+  const reviewsY = useRef(0)
+  const showReviews = (y: number) => {
+    reviewsY.current = y
+    if (!openAtReviews || scrolledToReviews.current === business.id) return
+    scrolledToReviews.current = business.id
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, reviewsY.current - 16), animated: true }), 700)
+  }
+  // Google's own "write a review" page when the shop's listing is linked; otherwise
+  // Google Maps searched to the shop, where the review button is one tap away.
+  const googleReviewUrl = business.google_place_id
+    ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(business.google_place_id)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([business.name, business.address].filter(Boolean).join(' '))}`
   // How much just landed on the card, for the receipt (null when nothing new).
   const [landed, setLanded] = useState<number | null>(null)
   // After the receipt closes, the new stamps land on the card one by one.
@@ -1823,8 +1843,11 @@ function ShopDetail({
           <PhotoDeck photos={gallery} shopName={business.name} styles={{ card: ss.shortCard, image: ss.shortImage, overlay: ss.shortOverlay, index: ss.shortIndex, name: ss.shortShopName }} />
         </View>}
 
-        <View style={ss.reviewsSection}>
+        <View style={ss.reviewsSection} onLayout={(e) => showReviews(e.nativeEvent.layout.y)}>
           <Text style={ss.sectionTitle}>Reviews</Text>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(googleReviewUrl)} style={({ pressed }) => [ss.directionsButton, pressed && ss.pressed]}>
+            <Text style={ss.directionsButtonText}>Review {business.name} on Google</Text>
+          </Pressable>
           {!membership ? (
             <Text style={ss.reviewHint}>Join this loyalty card to share your experience.</Text>
           ) : (
@@ -2705,6 +2728,7 @@ function AppHome({ session }: { session: Session }) {
   const [selected, setSelected] = useState<Business | null>(null)
   // The shop opened from "Show my card", so its page opens at the code.
   const [codeShopId, setCodeShopId] = useState<string | null>(null)
+  const [reviewsShopId, setReviewsShopId] = useState<string | null>(null)
   // Each open is its own page instance, so a card tapped again (even mid-close) grows afresh.
   const [openCount, setOpenCount] = useState(0)
   const openShop = (business: Business) => { setOpenCount(n => n + 1); setSelected(business) }
@@ -2715,7 +2739,7 @@ function AppHome({ session }: { session: Session }) {
   // Back shrinks the page into the card it came from (or cuts, when it came from elsewhere).
   const closeShop = () => { if (shopPage.current) shopPage.current.close(); else setSelected(null) }
   const showCard = (business: Business) => { setCodeShopId(business.id); openShop(business) }
-  useEffect(() => { if (!selected) setCodeShopId(null) }, [selected])
+  useEffect(() => { if (!selected) { setCodeShopId(null); setReviewsShopId(null) } }, [selected])
   const [showProfile, setShowProfile] = useState(false)
   const [stampCode, setStampCode] = useState<string | null>(cached?.stampCode ?? null)
   const [loading, setLoading] = useState(!cached)
@@ -2783,8 +2807,9 @@ function AppHome({ session }: { session: Session }) {
   useEffect(() => {
     if (!businesses.length) return
     const open = (response: Notifications.NotificationResponse) => {
-      const data = (response.notification.request.content.data ?? {}) as { businessId?: string | null; announcementId?: string | null }
+      const data = (response.notification.request.content.data ?? {}) as { businessId?: string | null; announcementId?: string | null; kind?: string | null }
       const business = data.businessId ? businesses.find((b) => b.id === data.businessId) : undefined
+      if (business && data.kind === 'review_prompt') setReviewsShopId(business.id)
       if (business) setSelected(business)
       else if (data.announcementId) setTab('news')
     }
@@ -3219,6 +3244,7 @@ function AppHome({ session }: { session: Session }) {
         programmeVersion={programmeVersion}
         seedCatalog={homeCatalog.length ? homeCatalog.filter((row) => row.business_id === selected.id && !row.kind) : null}
         openAtCode={codeShopId === selected.id}
+        openAtReviews={reviewsShopId === selected.id}
         userId={userId}
         membership={memberships.find((m) => m.business_id === selected.id)}
         stampCode={stampCode}

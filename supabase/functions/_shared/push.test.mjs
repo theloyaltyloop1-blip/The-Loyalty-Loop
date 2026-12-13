@@ -42,7 +42,7 @@ test("sends every pending notification, not just the latest, to every device", a
   assert.equal(expo.calls.length, 1);
   assert.equal(expo.calls[0].url, "https://exp.host/--/api/v2/push/send");
   assert.equal(expo.calls[0].messages.length, 4, "2 notifications x 2 devices");
-  assert.deepEqual(expo.calls[0].messages[0].data, { notificationId: "n1", businessId: SHOP });
+  assert.deepEqual(expo.calls[0].messages[0].data, { notificationId: "n1", businessId: SHOP, kind: "reward" });
   assert.deepEqual(s.marks, [{ ids: ["n1", "n2"], error: null, handled: true }]);
   assert.equal(s.since, "2026-09-25T11:30:00.000Z", "only the last 30 minutes");
 });

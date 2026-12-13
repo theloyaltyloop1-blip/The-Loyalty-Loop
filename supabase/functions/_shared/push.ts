@@ -67,7 +67,7 @@ export async function sendPendingPushes(
     sound: "default",
     title: n.title,
     body: n.body ?? "",
-    data: { notificationId: n.id, businessId: n.businessId ?? businessId },
+    data: { notificationId: n.id, businessId: n.businessId ?? businessId, kind: n.kind },
   })));
 
   const errors: string[] = [];

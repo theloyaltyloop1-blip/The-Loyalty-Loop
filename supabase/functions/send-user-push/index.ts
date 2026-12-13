@@ -26,6 +26,17 @@ Deno.serve(async (req) => {
         return Response.json({error:'forbidden'},{status:403,headers:jsonHeaders});
       }
       const input=await req.json();
+      // Review prompt from the sweep_review_prompts job: send exactly that row, once.
+      if(typeof input.review_prompt_id==='string'){
+        const {data:row,error:rowError}=await admin.from('notifications').select('id,kind,title,body,business_id,user_id')
+          .eq('id',input.review_prompt_id).eq('kind','review_prompt').is('push_sent_at',null).maybeSingle();
+        if(rowError) throw Error('review prompt lookup failed');
+        if(!row||!row.business_id) return Response.json({skipped:true},{headers:jsonHeaders});
+        const store=supabasePushStore(admin);
+        store.pending=async()=>[{id:row.id,kind:row.kind,title:row.title,body:row.body,businessId:row.business_id}];
+        const result=await sendPendingPushes(store,fetch,row.user_id,row.business_id);
+        return Response.json(result,{headers:jsonHeaders});
+      }
       if(typeof input.notification_id!=='string') return Response.json({error:'notification_id required'},{status:400,headers:jsonHeaders});
       const {data:item,error:claimError}=await admin.rpc('claim_shop_request_push',{p_notification_id:input.notification_id});
       if(claimError) throw Error('push claim failed');
