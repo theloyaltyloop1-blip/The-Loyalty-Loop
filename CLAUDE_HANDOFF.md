@@ -119,12 +119,15 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
-### 2026-12-13 - Shopper shop page: star rating and review count in the top line - NOT shipped
+### 2026-12-13 - Shopper shop page: star rating and review count in the top line - LIVE by OTA (commit f046f3d on main)
 - What: the top line of the shop's card page now starts with "★ 4.6 · 12 reviews", followed by the category and open status. The old "Rating" row under the card is removed; it showed the count twice ("★ 4.6 (12) (12)"). Nothing is shown until the shop has a review. The rating comes from the reviews loaded on the page, so it updates when someone posts.
-- Branch `feat/card-page-rating` (worktree `../wt-card-rating`), not committed. File: `apps/shopper/App.tsx` (ShopDetail).
+- Commit f046f3d pushed to main (branch `feat/card-page-rating`). File: `apps/shopper/App.tsx` (ShopDetail). Business app not touched.
+- OTAs (owner's yes, production, `--environment production`, group IDs android / ios): shopper 1.0.4 `93190467-ae85-4e88-95f2-2a1e006ac135` / `53172959-1069-415b-b9b4-32e76453d90c`; 1.0.3 `2c3c47f8-aefd-4ffa-b006-3a20d9b6371c` / `aa5d0cfa-f691-4ae0-80e9-8bc4627a29a9`; 1.0.2 `fdc5a26c-1998-4e54-bf05-88199c443217` / `26ef8fae-b095-44c0-8ae3-6b6aa0259add`; 1.0.1 `16f69bdc-6c1f-497f-ba13-dfe89f145d2f` / `867b961f-5071-4914-89c7-ecaa673d0596`. `eas update:list` shows all 8 on production. app.json restored to 1.0.4.
+- Bundle check: the last export (1.0.1 ios, Hermes bytecode) contains `tgukdabfvvoywawmzbdo`. The new label text could not be found by text search in the bytecode, so the new code in the bundle is not confirmed that way.
+- Rollback: `npx --yes eas-cli@24.11.0 update:republish --group <previous group> --branch production` per runtime and platform; previous groups are in the f882f56 entry.
 - Checks run: `npx tsc --noEmit` in apps/shopper passed. Not run: the app. Not checked on a phone. The top line is one line in small capitals; the rating comes first so a long category or opening-hours label is what gets cut off.
 - JS only: can ship by OTA.
-- Next: owner says yes to commit, push and OTA (owner).
+- Next (owner): open the shopper app twice, then look at a shop that has reviews.
 
 ### 2026-12-09 - Removed: shop page and card designer redesigns, free classes, join page/embed/developer page - LIVE (website and OTAs, commit f882f56)
 - Owner's yes (relayed by the main session) for commit, push and every OTA. Pushed f882f56 to main; Vercel deployed. Checked live: `/card/test-shop` and `/developer` show "Page not found", `/embed/*` files gone, home and `/legal/terms` load, both `.well-known` files still served as JSON.
