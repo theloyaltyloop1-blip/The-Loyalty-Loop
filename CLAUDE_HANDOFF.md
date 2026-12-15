@@ -147,7 +147,7 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - Rollback: `npx eas-cli@24.11.0 update:roll-back-to-embedded --branch production --runtime-version <version> --platform <android|ios>` (drops everything since the store build), or republish an older commit's code per runtime and platform.
 - Rule: publish OTAs only from the latest origin/main, never while another session is publishing, and `git fetch` first to confirm your commit contains origin/main.
 - Next (owner): open each app twice (update shows on the second launch); try dragging a tall sheet up (shopper Settings, Discover category, Quick cards) and the Business programme picker.
-=======
+
 ### 2026-12-15 - Date and time pickers are spinning wheels, not dropdown lists - NOT shipped
 - What: new `WheelSelect` (twin files `apps/retailer/src/components/WheelSelect.tsx`, `apps/shopper/src/components/WheelSelect.tsx`): snapping scroll columns with a highlight band and a tick haptic. Plain JS ScrollView, no new dependency, so it can go by OTA. Used in: Business opening-hours time sheet (hour + minute, was two dropdowns), Business quiet offers (From / Until time wheels replace the chip strips; "Ends" is now a day/month/year wheel with "Remove end date", was a typed YYYY-MM-DD box), shopper birthday picker (month + day wheels, was two dropdowns). Retailer `DropdownField.tsx` deleted (no users left).
 - Branch `claude/wheel-selectors` from origin/main 5bb5943. Files: those above plus `OpeningHoursEditor.tsx`, `QuietOffers.tsx`, `Birthday.tsx`.
@@ -155,28 +155,28 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - Left alone: web pages (`Profile.tsx` birthday selects, desktop-only; `Settings.tsx` already uses native `type="time"`), shopper table-booking day strip and time slots (server availability, not free choice), `DemoMode` hours select (a duration, not a time).
 - Behaviour to know: the birthday wheel starts on 1 January when none is saved, and Save saves what the wheel shows (button reads "Save 1 January").
 - Next: owner yes to commit, merge and OTA (Claude); phone check by owner after the OTA.
-=======
+
 ### 2026-12-15 - Table booking emails and booking shown on QR scan - NOT shipped
 - What: shopper gets an email when a table request is received, confirmed, declined or cancelled (new edge function `send-table-booking-email`, fired by a new trigger on `table_bookings`, same vault secret as the push). Staff scanning a customer's normal QR now see an amber "Table booking" card with that customer's open bookings at the shop. Home already showed Waiting / Confirmed / Not available; unchanged.
 - Branch `claude/table-booking-comms`, NOT committed. Files: `supabase/migrations/20261215150000_table_booking_emails.sql` (trigger, `member_table_bookings`), `supabase/functions/send-table-booking-email/index.ts`, `supabase/config.toml`, `apps/retailer/App.tsx`.
 - Checks run: real `npm ci`; `npx tsc --noEmit` in apps/retailer passes. NOT run: the SQL, the function under Deno, a real email, the app. Not checked on a phone. Shopper app unchanged. Website Scan page does not show bookings.
 - Release order (each needs the owner's yes): deploy function, apply migration, commit/push, Business OTAs 1.0.1 and 1.0.2. Next: owner.
-=======
+
 ### 2026-12-15 - Used quiet-hour offer no longer shows in Home "Offers now" - NOT shipped
 Branch `fix/hide-used-quiet-offer` (not committed). `apps/shopper/src/components/Offers.tsx`: `OffersNowRow` now skips offers where `my_status === 'used'`. One line, JS only (OTA-able), no database change. The offer still shows on the shop page as "Used today", and returns the next day. Checks run: `npx tsc --noEmit` in `apps/shopper` (clean). Not run: not tried on a phone. Next: owner says yes to commit and OTA (Claude).
-=======
+
 
 ### 2026-12-15 - Official "Add to Google Wallet" badge in shopper app - NOT shipped
 - Android shop page now shows the standard Google Wallet badge (the owner's supplied PNG, `apps/shopper/assets/wallet/add-to-google-wallet.png`) instead of the themed row. Edit: `apps/shopper/App.tsx` (wallet row). iOS shows the owner-supplied Apple badge (`add-to-apple-wallet.webp`).
 - Branch `wallet-badges` (worktree `wt-wallet-badges`), not committed. Checked: `npx tsc --noEmit` passed. Not checked: on a phone, badge sizing.
 - Next: JS only; OTA after the owner's yes.
-=======
+
 ### 2026-12-15 - Shopper shop page: Hold to get button moved to the top and made bigger - NOT shipped
 - Rewards list (with the Hold to get button) now sits right under the points balance; affordable rewards first. The button is full width, 64pt tall, 17pt text, under each reward's name and cost. Explanation text moved below.
 - Branch `hold-button-bigger` (from 5bb5943), file `apps/shopper/src/shop-profile.tsx`. JS only, so OTA-able. Not pushed; held for the single release session.
 - Checks run: `npx tsc --noEmit` in apps/shopper (clean). Not run: the app, a phone.
 - Next: Claude's release session merges it onto latest origin/main, then owner's yes for OTA.
-=======
+
 ### 2026-12-15 - Website booking API and embed widget - NOT shipped
 - What: a restaurant can put table booking on its own website. The owner makes a key in the website dashboard (Grow your shop > Website booking), pastes two lines of code, and guests ask for a table. Requests land in the Business app under Table bookings (name, email and phone at the front of the note), the owner gets the usual push, and the guest gets emails (request received, confirmed, declined, shop-cancelled). Guests can cancel from the widget with a token.
 - API (edge function `booking-api`, key in header `x-api-key`): `GET /v1/shop`, `GET /v1/slots?date=`, `POST /v1/bookings`, `GET` and `DELETE /v1/bookings/:id` (header `x-booking-token`). Same seat rules and settings-row lock as the app, so app and website share seats. Keys are stored as hashes, shown once, can list allowed websites, max 5 live per shop; 60 website requests an hour per shop and 3 open requests per email.

@@ -99,7 +99,8 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.send-table-booking-email]
-=======
+verify_jwt = false
+
 # Website table-booking API. Public: restaurants' websites call it with a shop API key
 # (hashed in the database, checked by the handler). The database calls /internal/notify
 # with the shared Vault secret, which the handler checks too.
