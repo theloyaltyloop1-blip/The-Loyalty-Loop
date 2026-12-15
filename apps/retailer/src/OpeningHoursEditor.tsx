@@ -5,7 +5,7 @@ import { Clock, Copy } from "lucide-react-native";
 import { colors, fonts, schemeColor, themed } from "@loyalty-loop/design-tokens";
 import { Sheet } from "./components/Sheet";
 import { haptic } from "./haptics";
-import { DropdownField } from "./components/DropdownField";
+import { WheelSelect } from "./components/WheelSelect";
 
 // Same shape as the website (apps/web/src/lib/businesses.ts) and the shopper
 // app (apps/shopper/src/shop-profile.tsx): businesses.opening_hours. A missing
@@ -174,12 +174,14 @@ export function OpeningHoursEditor({
             </Text>
           </View>
           <Text style={styles.sheetValue}>{formatTime(draft)}</Text>
-          <Text style={styles.sheetLabel}>Hour</Text>
-          <DropdownField label="Hour" value={String(draftHour || 0)} onSelect={(v) => setDraft(`${pad(Number(v))}:${pad(draftMinute || 0)}`)}
-            options={HOUR_OPTIONS.map((h) => ({ value: String(h), label: hourLabel(h) }))} />
-          <Text style={styles.sheetLabel}>Minutes</Text>
-          <DropdownField label="Minutes" value={String(draftMinute || 0)} onSelect={(v) => setDraft(`${pad(draftHour || 0)}:${pad(Number(v))}`)}
-            options={MINUTE_OPTIONS.map((m) => ({ value: String(m), label: `:${pad(m)}` }))} />
+          <View style={{ marginTop: 14 }}>
+            <WheelSelect
+              columns={[
+                { key: "hour", label: "Hour", value: String(draftHour || 0), onChange: (v) => setDraft(`${pad(Number(v))}:${pad(draftMinute || 0)}`), options: HOUR_OPTIONS.map((h) => ({ value: String(h), label: hourLabel(h) })) },
+                { key: "minute", label: "Minutes", value: String(draftMinute || 0), onChange: (v) => setDraft(`${pad(draftHour || 0)}:${pad(Number(v))}`), options: (MINUTE_OPTIONS.includes(draftMinute || 0) ? MINUTE_OPTIONS : [...MINUTE_OPTIONS, draftMinute].sort((x, y) => x - y)).map((m) => ({ value: String(m), label: `:${pad(m)}` })) },
+              ]}
+            />
+          </View>
           <Pressable
             accessibilityRole="button"
             onPress={confirmPicker}
@@ -285,7 +287,6 @@ const styles = themed(() =>
     },
     sheetTitle: { flex: 1, fontSize: 21, fontFamily: fonts.nativeDisplay, color: colors.foreground },
     sheetValue: { fontSize: 34, fontWeight: "900", color: schemeColor("#1A2138", "fg"), textAlign: "center", marginTop: 14 },
-    sheetLabel: { fontSize: 13, fontWeight: "800", color: schemeColor("#000000", "fg"), marginTop: 14, marginBottom: 8 },
     done: {
       height: 54,
       borderRadius: 27,

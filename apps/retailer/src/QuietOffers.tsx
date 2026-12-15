@@ -9,6 +9,7 @@ import { fonts, schemeColor, themed } from "@loyalty-loop/design-tokens";
 import { WhirlSpinner } from "../../../packages/whirl/native";
 import { showAlert } from "./components/AppAlert";
 import { Sheet } from "./components/Sheet";
+import { WheelSelect } from "./components/WheelSelect";
 import { supabase } from "./supabase";
 import {
   OFFER_DAY_LETTERS,
@@ -130,6 +131,7 @@ export function QuietOffersPage({
   const [loadError, setLoadError] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [untilOpen, setUntilOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [switching, setSwitching] = useState<string | null>(null);
 
@@ -151,12 +153,14 @@ export function QuietOffersPage({
   function openNew() {
     if (preview) return showAlert("Preview mode", "Sign in to your shop to post an offer.");
     setDraft(EMPTY_DRAFT);
+    setUntilOpen(false);
     setSheetOpen(true);
   }
 
   function openEdit(o: OwnerOffer) {
     if (!isOwner) return;
     setDraft(draftFrom(o));
+    setUntilOpen(false);
     setSheetOpen(true);
   }
 
@@ -400,10 +404,13 @@ export function QuietOffersPage({
               })}
             </View>
 
-            <Text style={styles.label}>From {timeLabel(draft.start)}</Text>
-            <TimeRow value={draft.start} onChange={(start) => setDraft((d) => ({ ...d, start }))} />
-            <Text style={styles.label}>Until {timeLabel(draft.end)}</Text>
-            <TimeRow value={draft.end} onChange={(end) => setDraft((d) => ({ ...d, end }))} />
+            <Text style={styles.label}>From {timeLabel(draft.start)} until {timeLabel(draft.end)}</Text>
+            <WheelSelect
+              columns={[
+                { key: "from", label: "From", value: draft.start, onChange: (start) => setDraft((d) => ({ ...d, start })), options: timeOptions(draft.start) },
+                { key: "until", label: "Until", value: draft.end, onChange: (end) => setDraft((d) => ({ ...d, end })), options: timeOptions(draft.end) },
+              ]}
+            />
 
             <View style={styles.twoCols}>
               <View style={{ flex: 1 }}>
@@ -416,18 +423,31 @@ export function QuietOffersPage({
                   style={styles.input}
                 />
               </View>
-              <View style={{ flex: 1.4 }}>
-                <Text style={styles.label}>Ends (optional)</Text>
-                <TextInput
-                  value={draft.until}
-                  onChangeText={(until) => setDraft((d) => ({ ...d, until }))}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={schemeColor("#6F6B64", "fg")}
-                  maxLength={10}
-                  style={styles.input}
-                />
-              </View>
             </View>
+
+            <Text style={styles.label}>Ends (optional)</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: untilOpen }}
+              onPress={() => {
+                if (!untilOpen && !draft.until) { const t = new Date(); setDraft((d) => ({ ...d, until: `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}` })); }
+                setUntilOpen((o) => !o);
+              }}
+              style={({ pressed }) => [styles.input, styles.untilField, pressed && styles.pressed]}
+            >
+              <Text style={styles.untilText}>{draft.until ? untilLabel(draft.until) : "No end date"}</Text>
+              <Text style={styles.untilText}>{untilOpen ? "▴" : "▾"}</Text>
+            </Pressable>
+            {untilOpen ? (
+              <>
+                <WheelSelect columns={untilColumns(draft.until, (until) => setDraft((d) => ({ ...d, until })))} />
+                {draft.until ? (
+                  <Pressable accessibilityRole="button" onPress={() => { setDraft((d) => ({ ...d, until: "" })); setUntilOpen(false); }} style={styles.endButton}>
+                    <Text style={styles.endText}>Remove end date</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
 
             <Text style={styles.note}>You give the discount at your till. Each code is checked on Scan and adds one stamp.</Text>
 
@@ -464,14 +484,30 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function TimeRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timeRow}>
-      {OFFER_TIME_STEPS.map((t) => (
-        <Chip key={t} label={timeLabel(t)} on={t === value} onPress={() => onChange(t)} />
-      ))}
-    </ScrollView>
-  );
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** Half-hour steps, plus the saved time if an older offer has one off the grid. */
+function timeOptions(current: string) {
+  const steps = OFFER_TIME_STEPS.includes(current) ? OFFER_TIME_STEPS : [...OFFER_TIME_STEPS, current].sort();
+  return steps.map((t) => ({ value: t, label: timeLabel(t) }));
+}
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const untilLabel = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[(m || 1) - 1]} ${y}`;
+};
+/** Day, month and year wheels for an "ends on" date; starts at today, and the day is clamped to the month. */
+function untilColumns(iso: string, set: (value: string) => void) {
+  const now = new Date();
+  const [y0, m0, d0] = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+  const years = Array.from({ length: 4 }, (_, i) => now.getFullYear() + i);
+  if (!years.includes(y0)) years.push(y0);
+  const dim = (y: number, m: number) => new Date(y, m, 0).getDate();
+  const put = (y: number, m: number, d: number) => set(`${y}-${pad2(m)}-${pad2(Math.min(d, dim(y, m)))}`);
+  return [
+    { key: "day", label: "Day", value: String(d0), onChange: (v: string) => put(y0, m0, Number(v)), options: Array.from({ length: dim(y0, m0) }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })) },
+    { key: "month", label: "Month", value: String(m0), onChange: (v: string) => put(y0, Number(v), d0), options: MONTH_NAMES.map((n, i) => ({ value: String(i + 1), label: n })), flex: 1.2 },
+    { key: "year", label: "Year", value: String(y0), onChange: (v: string) => put(Number(v), m0, d0), options: years.sort().map((y) => ({ value: String(y), label: String(y) })), flex: 1.3 },
+  ];
 }
 
 const styles = themed(() => StyleSheet.create({
@@ -604,7 +640,8 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: "center",
     backgroundColor: schemeColor("#fff", "bg"),
   },
-  timeRow: { gap: 8, paddingRight: 8 },
+  untilField: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  untilText: { fontSize: 16, fontWeight: "700", color: schemeColor("#1A2138", "fg") },
   twoCols: { flexDirection: "row", gap: 12 },
   note: { fontSize: 13, lineHeight: 18, color: schemeColor("#6B6F7A", "fg"), marginTop: 16 },
   saveButton: {
