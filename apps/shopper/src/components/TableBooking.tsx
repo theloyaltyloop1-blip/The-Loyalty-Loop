@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fonts, schemeColor, themed } from '@loyalty-loop/design-tokens'
 import { supabase } from '../supabase'
 import { haptic } from '../haptics'
@@ -69,6 +70,7 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
   const [party, setParty] = useState(2)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     let active = true
@@ -120,7 +122,8 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
       <Text style={[s.ctaText, { color: ink }]}>{K.book}</Text>
     </Pressable>
     <Sheet visible={open} onClose={() => setOpen(false)} sheetStyle={s.sheet}>
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <View style={s.handle} />
+      <ScrollView contentContainerStyle={[s.body, { paddingBottom: 20 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Text style={s.title}>{K.book}</Text>
         <Text style={s.sub}>{shopName} confirms every request. Nothing to pay.</Text>
 
@@ -239,8 +242,9 @@ export function MyTableBookings({ userId, onOpenShop }: { userId: string; onOpen
 const s = themed(() => StyleSheet.create({
   cta: { marginTop: 16, borderRadius: 999, paddingVertical: 15, alignItems: 'center' },
   ctaText: { fontFamily: fonts.nativeDisplay, fontSize: 16 },
-  sheet: { maxHeight: '88%' },
-  body: { padding: 20, paddingTop: 36, gap: 10, paddingBottom: 40 },
+  sheet: { backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: schemeColor('#D2CCC2', 'border'), marginTop: 10, marginBottom: 4 },
+  body: { padding: 20, paddingTop: 8, gap: 10, paddingBottom: 20 },
   title: { fontFamily: fonts.nativeDisplay, fontSize: 24, color: colors.foreground },
   sub: { color: colors.muted, fontSize: 14 },
   label: { marginTop: 10, fontFamily: fonts.nativeDisplaySemibold, fontSize: 14, color: colors.foreground },

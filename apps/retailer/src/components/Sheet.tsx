@@ -211,10 +211,15 @@ export function Sheet({
 
   if (!mounted) return null
 
+  // A caller's sheetStyle that sets no background would render see-through, so put the default
+  // panel colour and corners underneath it. Skipped when backdrop is false: that is the full-screen
+  // camera sheet (flex: 1), which draws its own content edge to edge.
+  const needsPanelBase = sheetStyle != null && backdrop && StyleSheet.flatten(sheetStyle)?.backgroundColor == null
+
   const sheetContent = (
     <Animated.View
       style={[
-        sheetStyle ?? [styles.panel, { paddingBottom: insets.bottom }],
+        sheetStyle == null ? [styles.panel, { paddingBottom: insets.bottom }] : [needsPanelBase ? styles.panelBase : null, sheetStyle],
         // With the keyboard up, the sheet sits on top of it; never let it grow
         // past the top of the screen (its own scroll area takes up the slack).
         !canExpand && keyboardHeight > 0 ? { maxHeight: screenHeight - keyboardHeight - KEYBOARD_TOP_GAP } : null,
@@ -266,6 +271,11 @@ const styles = themed(() => StyleSheet.create({
     borderTopRightRadius: 28,
     maxHeight: '90%',
     overflow: 'hidden',
+  },
+  panelBase: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
   },
   grabHandle: {
     position: 'absolute',
