@@ -119,6 +119,8 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-15 - Used quiet-hour offer no longer shows in Home "Offers now" - NOT shipped
+Branch `fix/hide-used-quiet-offer` (not committed). `apps/shopper/src/components/Offers.tsx`: `OffersNowRow` now skips offers where `my_status === 'used'`. One line, JS only (OTA-able), no database change. The offer still shows on the shop page as "Used today", and returns the next day. Checks run: `npx tsc --noEmit` in `apps/shopper` (clean). Not run: not tried on a phone. Next: owner says yes to commit and OTA (Claude).
 ### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
 - What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
 - Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.
