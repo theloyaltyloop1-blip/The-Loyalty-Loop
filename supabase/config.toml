@@ -97,3 +97,9 @@ verify_jwt = true
 # user verified with auth.getUser. Signed-in apps still call it with their user session.
 [functions.send-user-push]
 verify_jwt = false
+
+# Website table-booking API. Public: restaurants' websites call it with a shop API key
+# (hashed in the database, checked by the handler). The database calls /internal/notify
+# with the shared Vault secret, which the handler checks too.
+[functions.booking-api]
+verify_jwt = false
