@@ -11,10 +11,19 @@ import { Sheet } from './Sheet'
 // goes through a server function. If the tables are not there yet (migration
 // not applied) the settings read fails and nothing is shown.
 
-type Settings = { enabled: boolean; max_party_size: number; booking_window_days: number; cancel_cutoff_hours: number }
+type Kind = 'table' | 'class' | 'appointment'
+// Wording per kind. The server keeps one flow for all three (migration 20261215140000_booking_kinds.sql).
+const KINDS: Record<Kind, { book: string; noun: string; heading: string; people: string; count: (n: number) => string; off: string; already: string }> = {
+  table: { book: 'Book a table', noun: 'table', heading: 'Your tables', people: 'People', count: n => `${n} ${n === 1 ? 'person' : 'people'}`, off: 'This shop is not taking table requests right now.', already: 'You already asked for a table at that time.' },
+  class: { book: 'Book a class', noun: 'class', heading: 'Your classes', people: 'Places', count: n => `${n} ${n === 1 ? 'place' : 'places'}`, off: 'This shop is not taking class bookings right now.', already: 'You already asked for a class at that time.' },
+  appointment: { book: 'Book an appointment', noun: 'appointment', heading: 'Your appointments', people: 'People', count: n => `${n} ${n === 1 ? 'person' : 'people'}`, off: 'This shop is not taking appointment requests right now.', already: 'You already asked for an appointment at that time.' },
+}
+const kindOf = (k: unknown): Kind => (k === 'class' || k === 'appointment' ? k : 'table')
+
+type Settings = { enabled: boolean; kind?: string; max_party_size: number; booking_window_days: number; cancel_cutoff_hours: number }
 type Slot = { slot_time: string; starts_at: string; covers_left: number }
 export type MyTableBooking = {
-  id: string; business_id: string; business_name: string; starts_at: string; party_size: number
+  id: string; business_id: string; business_name: string; starts_at: string; party_size: number; kind?: Kind
   note: string | null; status: string; cancel_cutoff_hours: number
 }
 
@@ -42,8 +51,10 @@ const ERRORS: Record<string, string> = {
   note_too_long: 'Keep the note under 300 characters.',
   too_late: 'It is too close to the time to cancel in the app. Please call the shop.',
 }
-function friendly(message: string | undefined) {
+function friendly(message: string | undefined, kind: Kind = 'table') {
   const key = Object.keys(ERRORS).find(k => message?.includes(k))
+  if (key === 'bookings_off') return KINDS[kind].off
+  if (key === 'already_requested') return KINDS[kind].already
   return key ? ERRORS[key] : 'Something went wrong. Check your connection and try again.'
 }
 
@@ -61,9 +72,14 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
 
   useEffect(() => {
     let active = true
-    void supabase.from('table_settings').select('enabled,max_party_size,booking_window_days,cancel_cutoff_hours')
-      .eq('business_id', businessId).maybeSingle()
-      .then(({ data, error }) => { if (active && !error && data?.enabled) setSettings(data as Settings) })
+    void (async () => {
+      let res = await supabase.from('table_settings').select('enabled,kind,max_party_size,booking_window_days,cancel_cutoff_hours')
+        .eq('business_id', businessId).maybeSingle()
+      // Until the kind column exists the first read fails: ask for the old columns so tables keep working.
+      if (res.error) res = await supabase.from('table_settings').select('enabled,max_party_size,booking_window_days,cancel_cutoff_hours')
+        .eq('business_id', businessId).maybeSingle()
+      if (active && !res.error && res.data?.enabled) setSettings(res.data as Settings)
+    })()
     return () => { active = false }
   }, [businessId])
 
@@ -79,6 +95,7 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
   }, [open, day, businessId])
 
   if (!settings) return null
+  const K = KINDS[kindOf(settings.kind)]
   const maxParty = settings.max_party_size
   const days = Array.from({ length: Math.min(settings.booking_window_days + 1, 31) }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() + i); return d
@@ -91,7 +108,7 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
       _business_id: businessId, _local_date: day, _local_time: time, _party_size: party, _note: note.trim() || null,
     })
     setSending(false)
-    if (error) { haptic.error(); showAlert('Could not send your request', friendly(error.message)); return }
+    if (error) { haptic.error(); showAlert('Could not send your request', friendly(error.message, kindOf(settings.kind))); return }
     haptic.success()
     setOpen(false); setNote('')
     showAlert('Request sent', `${shopName} will confirm or decline soon. We will let you know, and you can see it on Home.`)
@@ -100,11 +117,11 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
   return <>
     <Pressable accessibilityRole="button" onPress={() => { haptic.tap(); setOpen(true) }}
       style={({ pressed }) => [s.cta, { backgroundColor: accent }, pressed && { opacity: 0.85 }]}>
-      <Text style={[s.ctaText, { color: ink }]}>Book a table</Text>
+      <Text style={[s.ctaText, { color: ink }]}>{K.book}</Text>
     </Pressable>
     <Sheet visible={open} onClose={() => setOpen(false)} sheetStyle={s.sheet}>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Book a table</Text>
+        <Text style={s.title}>{K.book}</Text>
         <Text style={s.sub}>{shopName} confirms every request. Nothing to pay.</Text>
 
         <Text style={s.label}>Day</Text>
@@ -134,11 +151,11 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
             })}
           </View>}
 
-        <Text style={s.label}>People</Text>
+        <Text style={s.label}>{K.people}</Text>
         <View style={s.stepper}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fewer people" disabled={party <= 1} onPress={() => { haptic.tick(); setParty(p => Math.max(1, p - 1)) }} style={[s.step, party <= 1 && { opacity: 0.4 }]}><Text style={s.stepText}>−</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Fewer ${K.people.toLowerCase()}`} disabled={party <= 1} onPress={() => { haptic.tick(); setParty(p => Math.max(1, p - 1)) }} style={[s.step, party <= 1 && { opacity: 0.4 }]}><Text style={s.stepText}>−</Text></Pressable>
           <Text style={s.party}>{party}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="More people" disabled={party >= maxParty} onPress={() => { haptic.tick(); setParty(p => Math.min(maxParty, p + 1)) }} style={[s.step, party >= maxParty && { opacity: 0.4 }]}><Text style={s.stepText}>+</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`More ${K.people.toLowerCase()}`} disabled={party >= maxParty} onPress={() => { haptic.tick(); setParty(p => Math.min(maxParty, p + 1)) }} style={[s.step, party >= maxParty && { opacity: 0.4 }]}><Text style={s.stepText}>+</Text></Pressable>
           <Text style={s.hint}>Up to {maxParty} online</Text>
         </View>
 
@@ -148,9 +165,9 @@ export function BookTable({ businessId, shopName, accent, ink }: { businessId: s
 
         <Pressable accessibilityRole="button" disabled={!time || sending} onPress={() => void send()}
           style={({ pressed }) => [s.send, (!time || sending) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
-          <Text style={s.sendText}>{sending ? 'Sending…' : time ? `Ask for ${timeLabel(time)}, ${party} ${party === 1 ? 'person' : 'people'}` : 'Pick a time'}</Text>
+          <Text style={s.sendText}>{sending ? 'Sending…' : time ? `Ask for ${timeLabel(time)}, ${K.count(party)}` : 'Pick a time'}</Text>
         </Pressable>
-        <Text style={s.small}>You can cancel in the app up to {settings.cancel_cutoff_hours} hours before a confirmed table.</Text>
+        <Text style={s.small}>You can cancel in the app up to {settings.cancel_cutoff_hours} hours before a confirmed {K.noun}.</Text>
       </ScrollView>
     </Sheet>
   </>
@@ -172,34 +189,45 @@ export function MyTableBookings({ userId, onOpenShop }: { userId: string; onOpen
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_table_bookings')
-    if (!error) setItems(((data ?? []) as MyTableBooking[]).filter(b => b.status === 'requested' || b.status === 'confirmed' || new Date(b.starts_at).getTime() > Date.now()))
+    if (error) return
+    const rows = ((data ?? []) as MyTableBooking[]).filter(b => b.status === 'requested' || b.status === 'confirmed' || new Date(b.starts_at).getTime() > Date.now())
+    // The kind lives on the shop's settings row. If it cannot be read, show tables as before.
+    const ids = [...new Set(rows.map(b => b.business_id))]
+    const kinds = new Map<string, Kind>()
+    if (ids.length) {
+      const { data: ks } = await supabase.from('table_settings').select('business_id,kind').in('business_id', ids)
+      for (const k of (ks ?? []) as { business_id: string; kind: string }[]) kinds.set(k.business_id, kindOf(k.kind))
+    }
+    setItems(rows.map(b => ({ ...b, kind: kinds.get(b.business_id) ?? 'table' })))
   }, [])
   useEffect(() => { void load() }, [load, userId])
 
-  const cancel = (b: MyTableBooking) => showAlert('Cancel this table?', `${b.business_name}, ${whenLabel(b.starts_at)}, ${b.party_size} ${b.party_size === 1 ? 'person' : 'people'}.`, [
+  const cancel = (b: MyTableBooking) => showAlert(`Cancel this ${KINDS[kindOf(b.kind)].noun}?`, `${b.business_name}, ${whenLabel(b.starts_at)}, ${KINDS[kindOf(b.kind)].count(b.party_size)}.`, [
     { text: 'Keep it', style: 'cancel' },
-    { text: 'Cancel table', style: 'destructive', onPress: () => void (async () => {
+    { text: `Cancel ${KINDS[kindOf(b.kind)].noun}`, style: 'destructive', onPress: () => void (async () => {
       setCancelling(b.id)
       const { error } = await supabase.rpc('cancel_table_booking', { _booking_id: b.id })
       setCancelling(null)
-      if (error) { haptic.error(); showAlert('Could not cancel', friendly(error.message)); return }
+      if (error) { haptic.error(); showAlert('Could not cancel', friendly(error.message, kindOf(b.kind))); return }
       haptic.success(); void load()
     })() },
   ])
 
   if (!items.length) return null
+  const kinds = new Set(items.map(b => kindOf(b.kind)))
+  const heading = kinds.size === 1 ? KINDS[[...kinds][0]].heading : 'Your bookings'
   return <View style={s.list}>
-    <Text accessibilityRole="header" style={s.listTitle}>Your tables</Text>
+    <Text accessibilityRole="header" style={s.listTitle}>{heading}</Text>
     {items.map(b => {
       const st = STATUS[b.status] ?? STATUS.cancelled
       const live = b.status === 'requested' || b.status === 'confirmed'
       return <Pressable key={b.id} accessibilityRole="button" onPress={() => onOpenShop?.(b.business_id)} style={[s.card, { backgroundColor: schemeColor(st.bg) }]}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={[s.cardShop, { color: schemeColor(st.fg, 'fg') }]} numberOfLines={1}>{b.business_name}</Text>
-          <Text style={[s.cardWhen, { color: schemeColor(st.fg, 'fg') }]}>{whenLabel(b.starts_at)} · {b.party_size} {b.party_size === 1 ? 'person' : 'people'}</Text>
+          <Text style={[s.cardWhen, { color: schemeColor(st.fg, 'fg') }]}>{whenLabel(b.starts_at)} · {KINDS[kindOf(b.kind)].count(b.party_size)}</Text>
           <Text style={[s.cardStatus, { color: schemeColor(st.fg, 'fg') }]}>{st.label}</Text>
         </View>
-        {live ? <Pressable accessibilityRole="button" accessibilityLabel={`Cancel table at ${b.business_name}`} disabled={cancelling === b.id} hitSlop={8}
+        {live ? <Pressable accessibilityRole="button" accessibilityLabel={`Cancel ${KINDS[kindOf(b.kind)].noun} at ${b.business_name}`} disabled={cancelling === b.id} hitSlop={8}
           onPress={() => cancel(b)} style={s.cancel}>
           <Text style={s.cancelText}>{cancelling === b.id ? '…' : 'Cancel'}</Text>
         </Pressable> : null}

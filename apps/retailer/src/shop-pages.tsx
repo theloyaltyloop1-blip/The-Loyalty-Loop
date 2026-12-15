@@ -454,8 +454,8 @@ function ShopHome({
         <BigTile
           icon={CalendarDays}
           tile="green"
-          title="Table bookings"
-          detail="Requests, today's tables and your booking switch"
+          title="Bookings"
+          detail="Tables, classes or appointments: requests and your switch"
           onPress={() => onOpenPage("tables")}
           wide
         />
