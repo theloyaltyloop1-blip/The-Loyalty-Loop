@@ -29,6 +29,7 @@ import { HomeFeed } from './src/components/HomeFeed'
 import { AskWhirlSheet } from './src/components/AskWhirlSheet'
 import { coarseNear } from './src/ask-whirl-core'
 import { categoryCounts } from './src/home-rails'
+import { categoryTiles, newShops, openNowShops, type DiscoverCategory } from './src/discover-lists'
 import { SHOP_FEATURES, featureBadge, hasAllFeatures } from './src/shop-features'
 import { fuzzyFilter } from './src/fuzzy-search'
 import { useDebouncedValue } from './src/use-debounced-value'
@@ -401,6 +402,7 @@ type Business = {
   halal_certifier?: string | null
   trending?: boolean | null
   trending_position?: number | null
+  created_at?: string | null
 }
 type Membership = {
   business_id: string
@@ -457,7 +459,7 @@ type Announcement = {
   created_at: string
   business: { name: string; brand_color?: string; logo_url?: string | null } | null
 }
-type Tab = 'home' | 'discover' | 'map' | 'news' | 'rewards' | 'favourites'
+type Tab = 'home' | 'explore' | 'discover' | 'map' | 'news' | 'rewards' | 'favourites'
 type PlatformNotice = { id: string; title: string; body: string | null }
 
 const isShopper = (roles: string[]) =>
@@ -2327,6 +2329,180 @@ function MapTab({ businesses, onSelect, onAsk }: { businesses: Business[]; onSel
 }
 
 // ---------------------------------------------------------------------
+// Discover: map strip, category tiles and automatic lists (replaces the Map tab in the bar)
+// ---------------------------------------------------------------------
+
+const DISCOVER_TONES = themed(() => [
+  { bg: colors.sage, ink: colors.sageInk },
+  { bg: colors.peach, ink: colors.peachInk },
+  { bg: colors.amber, ink: colors.amberInk },
+])
+
+function ExploreTab({ businesses, load, onSelect, onOpenMap, onAsk }: {
+  businesses: Business[]
+  load: ListLoad
+  onSelect: (business: Business) => void
+  onOpenMap: () => void
+  onAsk: (query: string) => void
+}) {
+  const { isDark } = useTheme()
+  const { coords, status: locationStatus, locate } = useUserLocation()
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<DiscoverCategory | null>(null)
+  const searchTerm = useDebouncedValue(query)
+  const searching = query.trim().length > 0
+
+  const ranked = useMemo(
+    () => coords ? nearestFirst(businesses, coords) : businesses.map(shop => ({ shop, miles: null as number | null })),
+    [businesses, coords],
+  )
+  const milesById = useMemo(() => new Map(ranked.map(r => [r.shop.id, r.miles])), [ranked])
+  const ordered = useMemo(() => ranked.map(r => r.shop), [ranked])
+  const pinned = useMemo(() => ordered.filter(b => b.lat != null && b.lng != null), [ordered])
+  const tiles = useMemo(() => categoryTiles(ordered), [ordered])
+  const rails = useMemo(() => [
+    { title: 'Trending', shops: trendingShops(ordered, ordered, { fallback: 0, limit: 10 }) },
+    { title: 'Open now', shops: openNowShops(ordered, shop => !!openStatus(shop.opening_hours)?.open) },
+    { title: 'New on The Loyalty Loop', shops: newShops(ordered) },
+  ].filter(rail => rail.shops.length > 0), [ordered])
+  const matches = searching ? fuzzyFilter(ordered, searchTerm, b => [b.name, b.category, b.address]) : []
+  const sheetShops = category ? tiles.find(t => t.category === category)?.shops ?? [] : []
+
+  const row = (shop: Business, index: number) => {
+    const miles = milesById.get(shop.id) ?? null
+    return (
+      <Pressable key={shop.id} accessibilityRole="button" accessibilityLabel={`Open ${shop.name}`} onPress={() => { setCategory(null); onSelect(shop) }} style={({ pressed }) => [styles.mapResultRow, index > 0 && styles.mapResultDivider, pressed && styles.settingsRowPressed]}>
+        <MapShopLogo business={shop} size={42} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.mapResultName} numberOfLines={1}>{shop.name}</Text>
+          <Text style={styles.mapResultMeta} numberOfLines={1}>{[ratingLabel(shop), shop.category || 'Local business', miles != null ? formatMiles(miles) : null].filter(Boolean).join(' · ')}</Text>
+        </View>
+        <ArrowRightIcon />
+      </Pressable>
+    )
+  }
+
+  if (load.loading) {
+    return (
+      <View style={styles.exploreScreen}>
+        <Text style={styles.exploreTitle}>Discover</Text>
+        <SkeletonBlock height={48} radius={16} />
+        <SkeletonBlock height={170} radius={22} style={{ marginTop: 16 }} />
+        <View style={styles.exploreTiles}>{[0, 1, 2, 3].map(i => <SkeletonBlock key={i} width="48%" height={92} radius={20} />)}</View>
+      </View>
+    )
+  }
+  if (load.failed) {
+    return (
+      <View style={styles.exploreScreen}>
+        <Text style={styles.exploreTitle}>Discover</Text>
+        <View style={[styles.exploreMessage, { backgroundColor: DISCOVER_TONES[1].bg }]}>
+          <Text style={[styles.exploreMessageTitle, { color: DISCOVER_TONES[1].ink }]}>We couldn't load shops</Text>
+          <Text style={[styles.exploreMessageBody, { color: DISCOVER_TONES[1].ink }]}>Check your connection and try again.</Text>
+          <Pressable accessibilityRole="button" onPress={load.onRetry} style={({ pressed }) => [styles.exploreButton, pressed && styles.pressed]}><Text style={styles.exploreButtonText}>Try again</Text></Pressable>
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.exploreScreen} keyboardShouldPersistTaps="handled">
+        <Text style={styles.exploreTitle} accessibilityRole="header">Discover</Text>
+        <SearchBar placeholder="Search shops or categories" accessibilityLabel="Search shops" value={query} onChangeText={setQuery} />
+
+        {searching ? (
+          <View style={styles.exploreList}>
+            {matches.map(row)}
+            {matches.length === 0 && (
+              <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onAsk(query) }} style={({ pressed }) => [styles.mapResultRow, pressed && styles.settingsRowPressed]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.mapResultName}>No shops match “{query.trim()}”</Text>
+                  <Text style={[styles.mapResultMeta, { color: colors.primaryText, fontWeight: '700' }]}>Can't find your favourite shop? Ask them to join</Text>
+                </View>
+              </Pressable>
+            )}
+          </View>
+        ) : businesses.length === 0 ? (
+          <View style={[styles.exploreMessage, { backgroundColor: DISCOVER_TONES[0].bg }]}>
+            <Text style={[styles.exploreMessageTitle, { color: DISCOVER_TONES[0].ink }]}>No shops here yet</Text>
+            <Text style={[styles.exploreMessageBody, { color: DISCOVER_TONES[0].ink }]}>Know a great local spot? Ask them to join and they'll show up here.</Text>
+            <Pressable accessibilityRole="button" onPress={() => onAsk('')} style={({ pressed }) => [styles.exploreButton, pressed && styles.pressed]}><Text style={styles.exploreButtonText}>Ask a shop to join</Text></Pressable>
+          </View>
+        ) : (
+          <>
+            {pinned.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Open the full map" onPress={onOpenMap} style={({ pressed }) => [styles.exploreMap, pressed && styles.pressed]}>
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  <MapView
+                    provider={PROVIDER_GOOGLE}
+                    customMapStyle={isDark ? DARK_MAP_STYLE : QUIET_MAP_STYLE}
+                    showsPointsOfInterest={false}
+                    style={StyleSheet.absoluteFill}
+                    initialRegion={{ latitude: coords?.lat ?? pinned[0].lat!, longitude: coords?.lng ?? pinned[0].lng!, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
+                    scrollEnabled={false}
+                    zoomEnabled={false}
+                    rotateEnabled={false}
+                    pitchEnabled={false}
+                    toolbarEnabled={false}
+                  >
+                    {pinned.slice(0, 30).map(shop => <ShopMarker key={shop.id} business={shop} />)}
+                  </MapView>
+                </View>
+                <View style={styles.exploreMapPill}><MapPinIcon color={colors.primaryText} size={16} /><Text style={styles.exploreMapPillText}>Open map</Text></View>
+              </Pressable>
+            )}
+
+            {(locationStatus === 'ask' || locationStatus === 'denied' || locationStatus === 'unavailable') && (
+              <Pressable accessibilityRole="button" onPress={() => { if (locationStatus === 'denied') void Linking.openSettings(); else void locate() }} style={({ pressed }) => [styles.exploreLocate, pressed && styles.pressed]}>
+                <MapPinIcon color={colors.primaryText} size={16} />
+                <Text style={styles.exploreLocateText}>{locationStatus === 'denied' ? 'Turn on location to see the closest first' : locationStatus === 'unavailable' ? 'Couldn’t find you. Try again' : 'Show the closest shops first'}</Text>
+              </Pressable>
+            )}
+
+            <Text style={styles.exploreSection}>Browse by type</Text>
+            <View style={styles.exploreTiles}>
+              {tiles.map(({ category: name, shops }, index) => {
+                const tone = DISCOVER_TONES[index % DISCOVER_TONES.length]
+                return (
+                  <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name}, ${shops.length} ${shops.length === 1 ? 'shop' : 'shops'}`} onPress={() => setCategory(name)} style={({ pressed }) => [styles.exploreTile, { backgroundColor: tone.bg }, pressed && styles.pressed]}>
+                    <Text style={[styles.exploreTileName, { color: tone.ink }]} numberOfLines={1}>{name}</Text>
+                    <Text style={[styles.exploreTileCount, { color: tone.ink }]}>{shops.length} {shops.length === 1 ? 'shop' : 'shops'}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+
+            {rails.map(rail => (
+              <View key={rail.title}>
+                <Text style={styles.exploreSection}>{rail.title}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.exploreRail}>
+                  {rail.shops.map(shop => {
+                    const miles = milesById.get(shop.id) ?? null
+                    return (
+                      <Pressable key={shop.id} accessibilityRole="button" accessibilityLabel={`Open ${shop.name}`} onPress={e => { markCardOrigin(shop.id, e.currentTarget, { color: schemeColor('#fff', 'bg'), radius: 20 }); onSelect(shop) }} style={({ pressed }) => [styles.exploreCard, pressed && styles.mapCardPressed]}>
+                        <MapShopLogo business={shop} size={48} />
+                        <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
+                        <Text style={styles.mapResultMeta} numberOfLines={1}>{[shop.category || 'Local business', miles != null ? formatMiles(miles) : null].filter(Boolean).join(' · ')}</Text>
+                      </Pressable>
+                    )
+                  })}
+                </ScrollView>
+              </View>
+            ))}
+          </>
+        )}
+      </ScrollView>
+
+      <Sheet visible={category !== null} onClose={() => setCategory(null)}>
+        <Text style={[styles.exploreSection, { marginTop: 0 }]}>{category}</Text>
+        <ScrollView style={{ maxHeight: 420 }}>{sheetShops.map(row)}</ScrollView>
+      </Sheet>
+    </View>
+  )
+}
+
+// ---------------------------------------------------------------------
 // Admin-authored banner — dismissed for the current app session only
 // (resets on next launch, same as everything else fetched in load()).
 // ---------------------------------------------------------------------
@@ -2681,7 +2857,8 @@ const TAB_OFF = '#D5D9E8' // 7:1+ on the indigo bar in light (#2B3A67) and dark 
 const TABS: { id: Tab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
   { id: 'home', label: 'Home', icon: (active) => <HomeIcon color={active ? TAB_ON : TAB_OFF} /> },
   { id: 'discover', label: 'Discover', icon: (active) => <ReelsIcon color={active ? TAB_ON : TAB_OFF} filled={active} /> },
-  { id: 'map', label: 'Map', icon: (active) => <MapPinIcon color={active ? TAB_ON : TAB_OFF} /> },
+  // Discover (map strip, categories, lists) took the Map tab's place on 2026-12-15; its map strip opens the full map.
+  { id: 'explore', label: 'Discover', icon: (active) => <MapPinIcon color={active ? TAB_ON : TAB_OFF} /> },
   { id: 'news', label: 'News', icon: (active) => <MegaphoneIcon color={active ? TAB_ON : TAB_OFF} /> },
   { id: 'rewards', label: 'Rewards', icon: (active) => <GiftIcon color={active ? TAB_ON : TAB_OFF} /> },
   { id: 'favourites', label: 'Saved', icon: (active) => <HeartIcon color={active ? TAB_ON : TAB_OFF} filled={active} /> },
@@ -2691,7 +2868,7 @@ function BottomTabBar({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => voi
   return (
     <View style={styles.tabs}>
       {TABS.filter(({ id }) => id !== 'discover' || SHOW_DISCOVER_TAB).map(({ id, label, icon }) => {
-        const active = tab === id
+        const active = tab === id || (id === 'explore' && tab === 'map')
         return (
           <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && styles.pressed]} onPress={() => onChange(id)}>
             {icon(active)}
@@ -3213,6 +3390,7 @@ function AppHome({ session }: { session: Session }) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (selected) { closeShop(); return true }
+      if (tab === 'map') { setTab('explore'); return true }
       if (tab !== 'home') { setTab('home'); return true }
       return false
     })
@@ -3271,7 +3449,7 @@ function AppHome({ session }: { session: Session }) {
       importantForAccessibility={selected ? 'no-hide-descendants' : 'auto'}
     >
       <StatusBar barStyle={statusBarStyle(isDark, discovering)} />
-      {!discovering && tab !== 'home' && tab !== 'map' && <AppHeader onOpenProfile={() => setShowProfile(true)} />}
+      {!discovering && tab !== 'home' && tab !== 'map' && tab !== 'explore' && <AppHeader onOpenProfile={() => setShowProfile(true)} />}
       {!discovering && <OutageBanner status={serviceStatus} savedAt={savedAt} />}
       {!discovering && <DemoBanner status={demoStatus} onGo={(target) => { setSelected(null); setTab(target) }} />}
       {!discovering && (
@@ -3288,6 +3466,8 @@ function AppHome({ session }: { session: Session }) {
           onOpenShop={openShop}
           onBack={() => setTab('home')}
         />
+      ) : tab === 'explore' ? (
+        <ExploreTab businesses={localBusinesses} load={listLoad} onSelect={openShop} onOpenMap={() => setTab('map')} onAsk={query => setAskShop({query})} />
       ) : tab === 'map' ? (
         <MapTab businesses={localBusinesses} onSelect={openShop} onAsk={(query,location) => setAskShop({query,location})} />
       ) : (
@@ -3642,6 +3822,28 @@ const styles = themed(() => StyleSheet.create({
   shopName: { fontSize: 16, fontWeight: '800', color: colors.foreground },
   muted: { color: schemeColor('#000000', 'fg'), fontSize: 12.5, lineHeight: 18, marginTop: 2 },
   empty: { color: schemeColor('#000000', 'fg'), fontSize: 15, lineHeight: 22, marginTop: 12 },
+
+  // Discover
+  exploreScreen: { padding: 20, paddingBottom: 130, gap: 0 },
+  exploreTitle: { fontFamily: fonts.nativeDisplay, fontSize: 30, color: colors.foreground, marginBottom: 14 },
+  exploreSection: { fontSize: 17, fontWeight: '800', color: colors.foreground, marginTop: 22, marginBottom: 10 },
+  exploreList: { marginTop: 12, backgroundColor: schemeColor('#fff', 'bg'), borderRadius: 22, overflow: 'hidden' },
+  exploreMap: { height: 170, marginTop: 16, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.sage },
+  exploreMapPill: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: schemeColor('#fff', 'bg') },
+  exploreMapPillText: { fontSize: 13.5, fontWeight: '800', color: colors.primaryText },
+  exploreLocate: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 10 },
+  exploreLocateText: { fontSize: 13.5, fontWeight: '700', color: colors.primaryText },
+  exploreTiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginTop: 4 },
+  exploreTile: { width: '48%', minHeight: 92, borderRadius: 20, padding: 16, justifyContent: 'space-between' },
+  exploreTileName: { fontSize: 17, fontWeight: '800' },
+  exploreTileCount: { fontSize: 13, fontWeight: '600', opacity: 0.8 },
+  exploreRail: { gap: 12, paddingRight: 20 },
+  exploreCard: { width: 156, gap: 6, backgroundColor: schemeColor('#fff', 'bg'), borderRadius: 20, padding: 14 },
+  exploreMessage: { marginTop: 16, borderRadius: 22, padding: 20, gap: 8 },
+  exploreMessageTitle: { fontSize: 18, fontWeight: '800' },
+  exploreMessageBody: { fontSize: 14, lineHeight: 20 },
+  exploreButton: { alignSelf: 'flex-start', marginTop: 6, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.primary },
+  exploreButtonText: { color: schemeColor('#fff', 'fg'), fontSize: 14.5, fontWeight: '800' },
 
   // Map
   mapPage: { flex: 1, backgroundColor: colors.background },
