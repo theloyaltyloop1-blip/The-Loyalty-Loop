@@ -97,3 +97,6 @@ verify_jwt = true
 # user verified with auth.getUser. Signed-in apps still call it with their user session.
 [functions.send-user-push]
 verify_jwt = false
+
+[functions.send-table-booking-email]
+verify_jwt = false
