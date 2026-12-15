@@ -42,6 +42,7 @@ import { useQuickCards } from './src/quick-cards'
 import { shopMoney } from './src/money'
 import { useCountry } from './src/use-country'
 import { ratingLabel, ratingStats } from './src/ratings'
+import { BookTable, MyTableBookings } from './src/components/TableBooking'
 import { PhotoDeck } from './src/components/PhotoDeck'
 import { KeyboardAwareScrollView } from './src/components/KeyboardAware'
 import { SkeletonBlock, SkeletonScreen } from './src/components/Skeleton'
@@ -1758,6 +1759,7 @@ function ShopDetail({
           <ShopBirthdayCard userId={userId} businessId={business.id} bonus={business.birthday_bonus} item={business.birthday_reward_item} member={!!membership}
             unit={programmeId === 'points' || business.loyalty_type === 'points' ? 'points' : business.loyalty_type === 'tiered' ? 'visits' : 'stamps'} />
         ) : null}
+        <BookTable businessId={business.id} shopName={business.name} accent={skin.accent} ink={skin.dark ? skin.bg : skin.ink} />
         {membership ? (
           <View style={{ gap: 12, marginTop: 16 }}>
             <PassRow skin={skin} icon={<WalletIcon size={20} color={skin.ink} />} label={addingToWallet ? 'Preparing…' : Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} onPress={addingToWallet ? undefined : addToWallet} />
@@ -2006,7 +2008,8 @@ function HomeTab({ userId, businesses, memberships, catalog, announcements, load
       location={userLocation} locationStatus={locationStatus} onUseLocation={() => { void locate() }}
       onSelect={onSelect} onShowCard={onShowCard} failed={failed} onRetry={onRetry} onSearch={() => setSearching(true)} onSeeNews={onSeeNews} onAsk={() => onAsk('')} onOpenProfile={onOpenProfile}
       onAskWhirl={() => setAskWhirl(true)}
-      quickIds={quickCards.ids} onQuickChange={quickCards.save} />
+      quickIds={quickCards.ids} onQuickChange={quickCards.save}
+      bookings={<MyTableBookings userId={userId} onOpenShop={id => { const b = businesses.find(x => x.id === id); if (b) onSelect(b) }} />} />
       <AskWhirlSheet visible={askWhirl} onClose={() => setAskWhirl(false)} mode="shopper"
         near={coarseNear(userLocation?.lat, userLocation?.lng)}
         resolveShop={id => { const b = businesses.find(x => x.id === id); return b ? { name: b.name } : null }}

@@ -40,6 +40,7 @@ import {
   ShieldCheck,
   Star,
   Store,
+  CalendarDays,
   Trash2,
   Users,
   type LucideIcon,
@@ -448,6 +449,14 @@ function ShopHome({
           detail="Read and reply"
           onPress={() => onOpenPage("reviews")}
           wide={!isOwner}
+        />
+        <BigTile
+          icon={CalendarDays}
+          tile="green"
+          title="Table bookings"
+          detail="Requests, today's tables and your booking switch"
+          onPress={() => onOpenPage("tables")}
+          wide
         />
         {isOwner ? (
           <BigTile

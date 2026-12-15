@@ -49,6 +49,7 @@ import {
 import { mergeReplyInputs } from "./review-reply-inputs";
 import { parsePounds } from "./reward-discount";
 import { supabase } from "./supabase";
+import { TableBookingsPage } from "./TableBookingsPage";
 import { autoCardColour } from "./autoCardColour";
 import { validateRules, type ProgrammeRules } from "@loyalty-loop/loyalty/programme-rules";
 import { ProgrammeBuilder, RulesCard } from "./ProgrammeBuilder";
@@ -81,7 +82,8 @@ export type NativeOwnerPage =
   | "poster"
   | "help"
   | "closure"
-  | "walkpast";
+  | "walkpast"
+  | "tables";
 
 export type NativeOnboardingDestination =
   | "analytics"
@@ -2747,6 +2749,10 @@ function WalkPastPage({ business, onBack, preview = false }: PageProps) {
   );
 }
 
+function TablesPage({ business, userId, onBack, preview = false }: PageProps) {
+  return <TableBookingsPage businessId={business.id} userId={userId} onBack={onBack} preview={preview} />;
+}
+
 export function NativeOwnerPageView({
   page,
   ...props
@@ -2766,6 +2772,7 @@ export function NativeOwnerPageView({
         help: HelpPage,
         closure: ShopClosurePage,
         walkpast: WalkPastPage,
+        tables: TablesPage,
       })[page],
     [page],
   );

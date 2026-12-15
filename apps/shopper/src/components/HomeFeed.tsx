@@ -77,7 +77,7 @@ function ShopMark({ shop, index }: { shop: FeedShop; index: number }) {
 
 export function HomeFeed<T extends FeedShop>({
   firstName, shops, memberships, catalog, news, location, locationStatus, onUseLocation,
-  onSelect, onShowCard, onSearch, onSeeNews, onAsk, onOpenProfile, onAskWhirl, quickIds = [], onQuickChange, failed = false, onRetry,
+  onSelect, onShowCard, onSearch, onSeeNews, onAsk, onOpenProfile, onAskWhirl, quickIds = [], onQuickChange, failed = false, onRetry, bookings,
 }: {
   firstName?: string
   shops: T[]; memberships: HomeMember[]; catalog: HomeTier[]; news: FeedNews[]
@@ -91,6 +91,8 @@ export function HomeFeed<T extends FeedShop>({
   onAskWhirl?: () => void
   /** Shopper-picked cards for the top of home; empty means automatic. */
   quickIds?: string[]; onQuickChange?: (ids: string[]) => void
+  /** Upcoming table bookings (shown under the top card when there are any). */
+  bookings?: React.ReactNode
 }) {
   const [editingQuick, setEditingQuick] = useState(false)
   const greeting = useWhirlSlot('home', 'greeting')
@@ -118,6 +120,7 @@ export function HomeFeed<T extends FeedShop>({
     {onAskWhirl ? <FadeUp delay={60} style={s.askWrap}><AskWhirlCard mode="shopper" onPress={onAskWhirl} /></FadeUp> : null}
 
     <FadeUp delay={100}><NextRewardHero shops={shops} memberships={memberships} catalog={catalog} onSelect={onShowCard ?? onSelect} quickIds={quickIds} onEditQuick={onQuickChange ? () => setEditingQuick(true) : undefined} /></FadeUp>
+    {bookings}
 
     {joined.length > 0 && <FadeUp delay={180} style={s.section}>
       <Heading title="Your cards" />

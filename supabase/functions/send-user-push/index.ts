@@ -37,6 +37,17 @@ Deno.serve(async (req) => {
         const result=await sendPendingPushes(store,fetch,row.user_id,row.business_id);
         return Response.json(result,{headers:jsonHeaders});
       }
+      // Table booking notice from public.table_booking_push: send exactly that row, once.
+      if(typeof input.booking_notification_id==='string'){
+        const {data:row,error:rowError}=await admin.from('notifications').select('id,kind,title,body,business_id,user_id')
+          .eq('id',input.booking_notification_id).eq('kind','system').like('link','table_booking:%').is('push_sent_at',null).maybeSingle();
+        if(rowError) throw Error('booking notice lookup failed');
+        if(!row||!row.business_id) return Response.json({skipped:true},{headers:jsonHeaders});
+        const store=supabasePushStore(admin);
+        store.pending=async()=>[{id:row.id,kind:row.kind,title:row.title,body:row.body,businessId:row.business_id}];
+        const result=await sendPendingPushes(store,fetch,row.user_id,row.business_id);
+        return Response.json(result,{headers:jsonHeaders});
+      }
       if(typeof input.notification_id!=='string') return Response.json({error:'notification_id required'},{status:400,headers:jsonHeaders});
       const {data:item,error:claimError}=await admin.rpc('claim_shop_request_push',{p_notification_id:input.notification_id});
       if(claimError) throw Error('push claim failed');
