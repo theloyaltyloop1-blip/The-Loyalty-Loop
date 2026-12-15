@@ -17,11 +17,20 @@ type Booking = {
   id: string; user_id: string; first_name: string; starts_at: string; party_size: number;
   note: string | null; status: string; created_at: string; stamp_awarded: boolean;
 };
+type Kind = "table" | "class" | "appointment";
+// Wording per kind. The server runs one flow for all three (migration 20261215140000_booking_kinds.sql).
+const KINDS: Record<Kind, { chip: string; noun: string; page: string; button: string; slotUnit: string; maxLabel: string; none: string; one: (n: number) => string }> = {
+  table: { chip: "Tables", noun: "table", page: "Table bookings", button: "Book a table", slotUnit: "Seats per slot", maxLabel: "Biggest party online", none: "No tables today yet.", one: (n) => `${n} ${n === 1 ? "person" : "people"}` },
+  class: { chip: "Classes", noun: "class", page: "Class bookings", button: "Book a class", slotUnit: "Places per session", maxLabel: "Most places per booking", none: "No classes today yet.", one: (n) => `${n} ${n === 1 ? "place" : "places"}` },
+  appointment: { chip: "Appointments", noun: "appointment", page: "Appointments", button: "Book an appointment", slotUnit: "Bookings per slot", maxLabel: "Most people per booking", none: "No appointments today yet.", one: (n) => `${n} ${n === 1 ? "person" : "people"}` },
+};
+const kindOf = (k: unknown): Kind => (k === "class" || k === "appointment" ? k : "table");
+
 type Settings = {
-  enabled: boolean; slot_minutes: number; covers_per_slot: number; max_party_size: number;
+  kind?: Kind; enabled: boolean; slot_minutes: number; covers_per_slot: number; max_party_size: number;
   booking_window_days: number; cancel_cutoff_hours: number;
 };
-const DEFAULTS: Settings = { enabled: false, slot_minutes: 30, covers_per_slot: 10, max_party_size: 6, booking_window_days: 30, cancel_cutoff_hours: 2 };
+const DEFAULTS: Settings = { kind: "table", enabled: false, slot_minutes: 30, covers_per_slot: 10, max_party_size: 6, booking_window_days: 30, cancel_cutoff_hours: 2 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const timeText = (iso: string) => {
@@ -37,7 +46,7 @@ const dayText = (iso: string) => {
   if (d.toDateString() === tomorrow.toDateString()) return "Tomorrow";
   return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
 };
-const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+const K0 = (s: Settings): Kind => kindOf(s.kind);
 
 // Card colours per status: the dashboard tile palette with 2px dark borders.
 const TONES = themed(() => ({
@@ -82,11 +91,16 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
     setFailed(false);
     const [list, conf, biz] = await Promise.all([
       supabase.rpc("shop_table_bookings", { _business_id: businessId, _include_past: false }),
-      supabase.from("table_settings").select("enabled,slot_minutes,covers_per_slot,max_party_size,booking_window_days,cancel_cutoff_hours").eq("business_id", businessId).maybeSingle(),
+      supabase.from("table_settings").select("kind,enabled,slot_minutes,covers_per_slot,max_party_size,booking_window_days,cancel_cutoff_hours").eq("business_id", businessId).maybeSingle(),
       supabase.from("businesses").select("owner_id,opening_hours").eq("id", businessId).maybeSingle(),
     ]);
     if (list.error) { setFailed(true); setBookings([]); } else setBookings((list.data ?? []) as Booking[]);
-    if (conf.data) setSettings(conf.data as Settings);
+    if (conf.data) setSettings({ ...(conf.data as Settings), kind: kindOf((conf.data as Settings).kind) });
+    else if (conf.error) {
+      // The kind column is missing until its migration is applied: read the old columns so the switch still works.
+      const old = await supabase.from("table_settings").select("enabled,slot_minutes,covers_per_slot,max_party_size,booking_window_days,cancel_cutoff_hours").eq("business_id", businessId).maybeSingle();
+      if (old.data) setSettings({ ...(old.data as Settings), kind: "table" });
+    }
     const b = biz.data as { owner_id?: string; opening_hours?: Record<string, unknown> | null } | null;
     setIsOwner(b?.owner_id === userId);
     setHasHours(Boolean(b?.opening_hours && Object.keys(b.opening_hours).length));
@@ -119,6 +133,17 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
     setEditing(false);
   }
 
+  async function saveKind(kind: Kind) {
+    if (preview) return showAlert("Preview mode", "Sign in to your shop to change this.");
+    if (kind === K0(settings)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("set_booking_kind", { _business_id: businessId, _kind: kind });
+    setBusy(false);
+    if (error) { haptic.error(); return showAlert("Could not save", friendly(error.message)); }
+    haptic.success();
+    setSettings({ ...settings, kind });
+  }
+
   const now = Date.now();
   const live = (bookings ?? []).filter((b) => b.status !== "declined" && b.status !== "cancelled");
   const requests = live.filter((b) => b.status === "requested");
@@ -134,13 +159,14 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
           <Text style={[s.cardTime, { color: tone.fg }]}>{timeText(b.starts_at)}</Text>
           <Text style={[s.badge, { color: tone.fg, borderColor: tone.fg }]}>{tone.label}</Text>
         </View>
-        <Text style={s.cardName} numberOfLines={1}>{b.first_name} · {people(b.party_size)}</Text>
+        <Text style={s.cardName} numberOfLines={1}>{b.first_name} · {K.one(b.party_size)}</Text>
         <Text style={s.cardDay}>{dayText(b.starts_at)}</Text>
         {b.note ? <Text style={s.cardNote} numberOfLines={2}>“{b.note}”</Text> : null}
       </Pressable>
     );
   };
 
+  const K = KINDS[K0(settings)];
   const o = open;
   const oStarted = o ? new Date(o.starts_at).getTime() <= now : false;
   const oSoon = o ? new Date(o.starts_at).getTime() <= now + 2 * 3600_000 : false;
@@ -153,22 +179,34 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={s.eyebrow}>Request first, you confirm</Text>
-          <Text style={s.title}>Table bookings</Text>
+          <Text style={s.title}>{K.page}</Text>
         </View>
       </View>
 
       {isOwner ? (
         <View style={[s.panel, { backgroundColor: settings.enabled ? schemeColor("#DCEBD9", "bg") : schemeColor("#FDE2D2", "bg") }]}>
+          <Text style={s.panelText}>What do you take bookings for?</Text>
+          <View style={s.kindRow}>
+            {(Object.keys(KINDS) as Kind[]).map((k) => {
+              const on = k === K0(settings);
+              return (
+                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} disabled={busy} onPress={() => void saveKind(k)}
+                  style={({ pressed }) => [s.kindChip, on && s.kindChipOn, pressed && s.pressed]}>
+                  <Text style={[s.kindText, on && s.kindTextOn]}>{KINDS[k].chip}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={s.switchRow}>
             <View style={{ flex: 1 }}>
-              <Text style={s.panelTitle}>{settings.enabled ? "Taking table requests" : "Bookings are off"}</Text>
+              <Text style={s.panelTitle}>{settings.enabled ? `Taking ${K.noun} requests` : "Bookings are off"}</Text>
               <Text style={s.panelText}>
                 {settings.enabled
-                  ? `${settings.slot_minutes}-minute slots, ${settings.covers_per_slot} seats each, up to ${people(settings.max_party_size)}.`
-                  : "Turn on to show a \"Book a table\" button on your shop page."}
+                  ? `${settings.slot_minutes}-minute slots, ${settings.covers_per_slot} ${K0(settings) === "table" ? "seats" : K0(settings) === "class" ? "places" : "bookings"} each, up to ${K.one(settings.max_party_size)}.`
+                  : `Turn on to show a "${K.button}" button on your shop page.`}
               </Text>
             </View>
-            <AppSwitch value={settings.enabled} disabled={busy} accessibilityLabel="Take table requests"
+            <AppSwitch value={settings.enabled} disabled={busy} accessibilityLabel={`Take ${K.noun} requests`}
               onValueChange={(v) => void saveSettings({ ...settings, enabled: v })} />
           </View>
           {!hasHours ? <Text style={s.warn}>Add your opening hours in Edit profile first: times are offered only while you're open.</Text> : null}
@@ -188,7 +226,7 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
           {requests.length ? <Text style={s.section}>Waiting for you ({requests.length})</Text> : null}
           {requests.map(card)}
           <Text style={s.section}>Today</Text>
-          {today.length ? today.map(card) : <Text style={s.empty}>No tables today yet.</Text>}
+          {today.length ? today.map(card) : <Text style={s.empty}>{K.none}</Text>}
           {later.length ? <Text style={s.section}>Coming up</Text> : null}
           {later.map(card)}
           {!requests.length && !today.length && !later.length && settings.enabled ? (
@@ -200,12 +238,12 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
       <Sheet visible={!!o} onClose={() => setOpen(null)}>
         {o ? (
           <View style={s.sheet}>
-            <Text style={s.sheetTitle}>{o.first_name}, {people(o.party_size)}</Text>
+            <Text style={s.sheetTitle}>{o.first_name}, {K.one(o.party_size)}</Text>
             <Text style={s.sheetWhen}>{dayText(o.starts_at)} at {timeText(o.starts_at)}</Text>
             {o.note ? <Text style={s.sheetNote}>“{o.note}”</Text> : null}
             {o.status === "requested" ? (
               <View style={s.actions}>
-                <Big label="Accept" color="#2F7A3F" busy={busy} onPress={() => void act("respond_to_booking", { _booking_id: o.id, _accept: true }, () => showAlert("Table confirmed", `${o.first_name} has been told.`))} />
+                <Big label="Accept" color="#2F7A3F" busy={busy} onPress={() => void act("respond_to_booking", { _booking_id: o.id, _accept: true }, () => showAlert(`${K.noun[0].toUpperCase()}${K.noun.slice(1)} confirmed`, `${o.first_name} has been told.`))} />
                 <Big label="Decline" color="#B73B32" busy={busy} onPress={() => void act("respond_to_booking", { _booking_id: o.id, _accept: false }, () => showAlert("Request declined", `${o.first_name} has been told to try another time.`))} />
               </View>
             ) : null}
@@ -220,10 +258,10 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
               </View>
             ) : null}
             {o.status === "requested" || o.status === "confirmed" ? (
-              <Pressable accessibilityRole="button" disabled={busy} onPress={() => showAlert("Cancel this table?", `${o.first_name} will get a notification.`, [
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => showAlert(`Cancel this ${K.noun}?`, `${o.first_name} will get a notification.`, [
                 { text: "Keep it", style: "cancel" },
-                { text: "Cancel table", style: "destructive", onPress: () => void act("cancel_table_booking", { _booking_id: o.id }, () => undefined) },
-              ])} style={s.linkBtn}><Text style={s.linkText}>Cancel this table</Text></Pressable>
+                { text: `Cancel ${K.noun}`, style: "destructive", onPress: () => void act("cancel_table_booking", { _booking_id: o.id }, () => undefined) },
+              ])} style={s.linkBtn}><Text style={s.linkText}>Cancel this {K.noun}</Text></Pressable>
             ) : null}
             {o.status === "seated" ? <Text style={s.panelText}>{o.stamp_awarded ? "Seated, stamp added." : "Seated."}</Text> : null}
           </View>
@@ -234,8 +272,8 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
         <ScrollView contentContainerStyle={s.sheet}>
           <Text style={s.sheetTitle}>Booking rules</Text>
           <Stepper label="Slot length (minutes)" value={draft.slot_minutes} options={[15, 30, 45, 60, 90, 120]} onChange={(v) => setDraft({ ...draft, slot_minutes: v })} />
-          <Stepper label="Seats per slot" value={draft.covers_per_slot} options={[2, 4, 6, 8, 10, 12, 16, 20, 30, 40, 60]} onChange={(v) => setDraft({ ...draft, covers_per_slot: v })} />
-          <Stepper label="Biggest party online" value={draft.max_party_size} options={[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20]} onChange={(v) => setDraft({ ...draft, max_party_size: v })} />
+          <Stepper label={K.slotUnit} value={draft.covers_per_slot} options={[2, 4, 6, 8, 10, 12, 16, 20, 30, 40, 60]} onChange={(v) => setDraft({ ...draft, covers_per_slot: v })} />
+          <Stepper label={K.maxLabel} value={draft.max_party_size} options={[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20]} onChange={(v) => setDraft({ ...draft, max_party_size: v })} />
           <Stepper label="Days ahead people can book" value={draft.booking_window_days} options={[7, 14, 30, 60, 90]} onChange={(v) => setDraft({ ...draft, booking_window_days: v })} />
           <Stepper label="Shoppers can cancel up to (hours before)" value={draft.cancel_cutoff_hours} options={[0, 1, 2, 4, 12, 24, 48]} onChange={(v) => setDraft({ ...draft, cancel_cutoff_hours: v })} />
           <Big label={busy ? "Saving…" : "Save rules"} color="#2B3A67" busy={busy} onPress={() => void saveSettings(draft)} />
@@ -299,6 +337,11 @@ const s = themed(() => StyleSheet.create({
   bigText: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
   linkBtn: { alignSelf: "center", padding: 12 },
   linkText: { fontWeight: "700", color: schemeColor("#B73B32", "fg") },
+  kindRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  kindChip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderColor: schemeColor("#2A2A2A", "border"), backgroundColor: schemeColor("#FCFCFA", "bg"), alignItems: "center", justifyContent: "center" },
+  kindChipOn: { backgroundColor: schemeColor("#2B3A67", "bg") },
+  kindText: { fontWeight: "800", color: ink() },
+  kindTextOn: { color: "#FFFFFF" },
   stepRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: schemeColor("#2A2A2A", "border"), backgroundColor: schemeColor("#FBE7BF", "bg"), alignItems: "center", justifyContent: "center" },
   stepText: { fontSize: 20, fontWeight: "800", color: schemeColor("#8A5A00", "fg") },
