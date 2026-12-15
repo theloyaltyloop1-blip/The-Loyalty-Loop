@@ -425,37 +425,19 @@ function PointsHow({ business, membership, catalog, brand, refresh, money }: { b
           </>
         )}
       </View>
-      {described ? (
-        <>
-          {([['EARN', described.earn], ['GET', described.spend], ['LEVELS', described.levels]] as const).map(([title, lines]) =>
-            lines.length ? (
-              <View key={title} style={{ marginTop: 12 }}>
-                <Text style={st.howEyebrow}>{title}</Text>
-                {lines.map((line, i) => <Text key={i} style={st.howLine}>{line}</Text>)}
-              </View>
-            ) : null)}
-          {described.small.length ? <Text style={st.howPitch}>{described.small.join(' · ')}</Text> : null}
-          {membership && standing.next && standing.toNext != null ? <Text style={st.howLine}>{standing.toNext} more to get {standing.next.title}.</Text> : null}
-        </>
-      ) : (
-        <Text style={st.howLine}>
-          You earn {standing.perPound} point{standing.perPound === 1 ? '' : 's'} for every £1 you spend here.
-          {membership && standing.next && standing.toNext != null ? ` ${standing.toNext} more to get ${standing.next.title}.` : ''}
-        </Text>
-      )}
       <View style={st.rowList}>
-        {rewards.map((reward) => {
+        {[...rewards].sort((x, y) => Number(standing.balance >= y.points_cost) - Number(standing.balance >= x.points_cost)).map((reward) => {
           const can = Boolean(membership) && standing.balance >= reward.points_cost
           return (
-            <View key={reward.id} style={st.listRow}>
-              <View style={{ flex: 1 }}>
+            <View key={reward.id} style={st.rewardRow}>
+              <View>
                 <Text style={st.listRowText}>{reward.title}</Text>
                 <Text style={st.listRowStrong}>{reward.points_cost} {reward.points_cost === 1 ? units.one : units.many}</Text>
               </View>
               {membership ? (
                 // Spending points can't be undone, so it's a short press and hold.
                 <HoldButton
-                  compact
+                  style={st.rewardButton}
                   label="Hold to get"
                   holdingLabel="Keep holding…"
                   doneLabel="Getting…"
@@ -474,6 +456,24 @@ function PointsHow({ business, membership, catalog, brand, refresh, money }: { b
           )
         })}
       </View>
+      {described ? (
+        <>
+          {([['EARN', described.earn], ['GET', described.spend], ['LEVELS', described.levels]] as const).map(([title, lines]) =>
+            lines.length ? (
+              <View key={title} style={{ marginTop: 12 }}>
+                <Text style={st.howEyebrow}>{title}</Text>
+                {lines.map((line, i) => <Text key={i} style={st.howLine}>{line}</Text>)}
+              </View>
+            ) : null)}
+          {described.small.length ? <Text style={st.howPitch}>{described.small.join(' · ')}</Text> : null}
+          {membership && standing.next && standing.toNext != null ? <Text style={st.howLine}>{standing.toNext} more to get {standing.next.title}.</Text> : null}
+        </>
+      ) : (
+        <Text style={st.howLine}>
+          You earn {standing.perPound} point{standing.perPound === 1 ? '' : 's'} for every £1 you spend here.
+          {membership && standing.next && standing.toNext != null ? ` ${standing.toNext} more to get ${standing.next.title}.` : ''}
+        </Text>
+      )}
       {!rewards.length && !described ? <Text style={st.howLine}>This shop's rewards are being set up.</Text> : null}
     </View>
   )
@@ -509,8 +509,10 @@ const styles = themed(() => StyleSheet.create({
   stampRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stamp: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: schemeColor('rgba(0,0,0,0.15)', 'border'), alignItems: 'center', justifyContent: 'center' },
   stampText: { fontSize: 14, fontWeight: '800', color: schemeColor('#000000', 'fg') },
-  rowList: { gap: 8, marginTop: 4 },
+  rowList: { gap: 8, marginTop: 12, marginBottom: 4 },
   listRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: schemeColor('#EFEBE3', 'bg'), borderRadius: 16, paddingHorizontal: 16, paddingVertical: 13 },
+  rewardRow: { gap: 12, backgroundColor: schemeColor('#EFEBE3', 'bg'), borderRadius: 16, padding: 16 },
+  rewardButton: { minHeight: 64, alignSelf: 'stretch' },
   listRowStrong: { fontSize: 13, fontWeight: '800', color: schemeColor('#000000', 'fg') },
   listRowText: { fontSize: 15, fontWeight: '700', color: schemeColor('#000000', 'fg'), flexShrink: 1 },
   tierCard: { backgroundColor: schemeColor('#F6F5F0', 'bg'), borderRadius: 18, padding: 15, borderWidth: 1, borderColor: schemeColor('rgba(0,0,0,0.06)', 'border') },

@@ -170,6 +170,12 @@ Branch `fix/hide-used-quiet-offer` (not committed). `apps/shopper/src/components
 - Android shop page now shows the standard Google Wallet badge (the owner's supplied PNG, `apps/shopper/assets/wallet/add-to-google-wallet.png`) instead of the themed row. Edit: `apps/shopper/App.tsx` (wallet row). iOS shows the owner-supplied Apple badge (`add-to-apple-wallet.webp`).
 - Branch `wallet-badges` (worktree `wt-wallet-badges`), not committed. Checked: `npx tsc --noEmit` passed. Not checked: on a phone, badge sizing.
 - Next: JS only; OTA after the owner's yes.
+=======
+### 2026-12-15 - Shopper shop page: Hold to get button moved to the top and made bigger - NOT shipped
+- Rewards list (with the Hold to get button) now sits right under the points balance; affordable rewards first. The button is full width, 64pt tall, 17pt text, under each reward's name and cost. Explanation text moved below.
+- Branch `hold-button-bigger` (from 5bb5943), file `apps/shopper/src/shop-profile.tsx`. JS only, so OTA-able. Not pushed; held for the single release session.
+- Checks run: `npx tsc --noEmit` in apps/shopper (clean). Not run: the app, a phone.
+- Next: Claude's release session merges it onto latest origin/main, then owner's yes for OTA.
 ### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
 - What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
 - Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.
