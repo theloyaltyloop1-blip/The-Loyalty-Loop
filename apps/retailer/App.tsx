@@ -73,6 +73,15 @@ import { AppIntro, MUTED, NIGHT, PAPER, SANS_HEAVY, SANS_MEDIUM } from "./src/co
 import { colors, fonts, getActiveScheme, schemeColor, themed } from "@loyalty-loop/design-tokens";
 import { parseRewardQr } from "./src/reward-qr";
 import { parseWinbackQr } from "./src/winback-qr";
+import { dealLabel, looksLikeOfferCode, offerErrorMessage, parseOfferQr, type OfferDeal } from "./src/offers";
+
+interface OfferRedeemResult extends OfferDeal {
+  user_id: string;
+  first_name: string;
+  title: string;
+  stamp_awarded: boolean;
+  reason: string | null;
+}
 import { chargeAfterDiscount, parsePounds, percentOff, rewardDiscountPence, rewardDiscountPercent } from "./src/reward-discount";
 import { HALAL_CERTIFIERS, SHOP_FEATURES } from "./src/shop-features";
 import { hasSupabaseConfig, readStoredSession, supabase } from "./src/supabase";
@@ -1133,6 +1142,20 @@ function StampsScreen({
   }
 
   async function parse(value: string) {
+    const offerCode = parseOfferQr(value);
+    if (offerCode) {
+      lookupVia.current = "code";
+      setCamera(false);
+      setBusy(true);
+      try {
+        await redeemOffer(offerCode);
+      } catch (e) {
+        showAlert("Could not use offer code", e instanceof Error ? e.message : "Please try again.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const winbackCode = parseWinbackQr(value);
     if (winbackCode) {
       lookupVia.current = "code";
@@ -1206,6 +1229,28 @@ function StampsScreen({
     setCode("");
     void loadMemberDetails(userId);
   }
+  /** Redeems a quiet-hour offer code (typed or scanned). Throws a readable Error on failure. */
+  async function redeemOffer(normalized: string) {
+    const { data, error } = await supabase.rpc("redeem_offer_claim", {
+      _business_id: business.id,
+      _code: normalized,
+    });
+    if (error) throw new Error(offerErrorMessage(error.message));
+    const result = data as OfferRedeemResult;
+    haptic.success();
+    const stampLine = result.stamp_awarded
+      ? `${result.first_name} also got 1 stamp.`
+      : result.reason === "spend_shop"
+        ? "Your shop counts spend, so no stamp was added."
+        : "The stamp didn't go in. You can add it by scanning their card.";
+    showAlert(
+      `Give ${dealLabel(result)}`,
+      `Offer code accepted for ${result.first_name}: "${result.title}". Apply the discount at your till. ${stampLine}`,
+    );
+    setMatched({ id: result.user_id });
+    setCode("");
+    void loadMemberDetails(result.user_id);
+  }
   async function lookup() {
     if (!code.trim()) return;
     lookupVia.current = "code";
@@ -1214,6 +1259,10 @@ function StampsScreen({
     try {
       if (normalized.startsWith("COMEBACK")) {
         await redeemWinback(normalized);
+        return;
+      }
+      if (looksLikeOfferCode(normalized)) {
+        await redeemOffer(normalized);
         return;
       }
       if (mode === "reward") {

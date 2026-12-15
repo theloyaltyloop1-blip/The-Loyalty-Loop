@@ -43,6 +43,7 @@ import {
   CalendarDays,
   Trash2,
   Users,
+  Clock,
   type LucideIcon,
 } from "lucide-react-native";
 import type { Session } from "@supabase/supabase-js";
@@ -465,6 +466,16 @@ function ShopHome({
             title="Walk-past offer"
             detail="Win new customers who walk by"
             onPress={() => onOpenPage("walkpast")}
+            wide
+          />
+        ) : null}
+        {isOwner ? (
+          <BigTile
+            icon={Clock}
+            tile="amber"
+            title="Quiet-hour offers"
+            detail="Fill quiet times with a deal nearby shoppers can claim"
+            onPress={() => onOpenPage("offers")}
             wide
           />
         ) : null}

@@ -44,6 +44,7 @@ import { useCountry } from './src/use-country'
 import { ratingLabel, ratingStats } from './src/ratings'
 import { BookTable, MyTableBookings } from './src/components/TableBooking'
 import { PhotoDeck } from './src/components/PhotoDeck'
+import { MyOffers, OffersNowRow, ShopOffers } from './src/components/Offers'
 import { KeyboardAwareScrollView } from './src/components/KeyboardAware'
 import { SkeletonBlock, SkeletonScreen } from './src/components/Skeleton'
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -1791,6 +1792,8 @@ function ShopDetail({
           )
         ) : null}
 
+        <ShopOffers businessId={business.id} shopName={business.name} />
+
         <HowItWorks
           business={business}
           membership={membership}
@@ -2008,6 +2011,7 @@ function HomeTab({ userId, businesses, memberships, catalog, announcements, load
       location={userLocation} locationStatus={locationStatus} onUseLocation={() => { void locate() }}
       onSelect={onSelect} onShowCard={onShowCard} failed={failed} onRetry={onRetry} onSearch={() => setSearching(true)} onSeeNews={onSeeNews} onAsk={() => onAsk('')} onOpenProfile={onOpenProfile}
       onAskWhirl={() => setAskWhirl(true)}
+      offers={<OffersNowRow shops={businesses} location={userLocation} onOpenShop={id => { const b = businesses.find(x => x.id === id); if (b) onSelect(b) }} />}
       quickIds={quickCards.ids} onQuickChange={quickCards.save}
       bookings={<MyTableBookings userId={userId} onOpenShop={id => { const b = businesses.find(x => x.id === id); if (b) onSelect(b) }} />} />
       <AskWhirlSheet visible={askWhirl} onClose={() => setAskWhirl(false)} mode="shopper"
@@ -2751,6 +2755,7 @@ function RewardsTab({ rewards, load }: { rewards: Reward[]; load: ListLoad }) {
   return (
     <>
       <Text style={styles.pageTitle}>Ready to enjoy</Text>
+      <MyOffers />
       {coupons.map((c, index) => (
         <Ticket
           key={c.id}

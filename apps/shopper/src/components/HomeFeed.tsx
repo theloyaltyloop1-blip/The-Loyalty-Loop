@@ -77,7 +77,7 @@ function ShopMark({ shop, index }: { shop: FeedShop; index: number }) {
 
 export function HomeFeed<T extends FeedShop>({
   firstName, shops, memberships, catalog, news, location, locationStatus, onUseLocation,
-  onSelect, onShowCard, onSearch, onSeeNews, onAsk, onOpenProfile, onAskWhirl, quickIds = [], onQuickChange, failed = false, onRetry, bookings,
+  onSelect, onShowCard, onSearch, onSeeNews, onAsk, onOpenProfile, onAskWhirl, offers, quickIds = [], onQuickChange, failed = false, onRetry, bookings,
 }: {
   firstName?: string
   shops: T[]; memberships: HomeMember[]; catalog: HomeTier[]; news: FeedNews[]
@@ -89,6 +89,8 @@ export function HomeFeed<T extends FeedShop>({
   failed?: boolean; onRetry?: () => void
   /** Opens Ask Whirl. Left out = no card (guests, or the feature switched off). */
   onAskWhirl?: () => void
+  /** The "Offers now" row (quiet-hour offers), shown under the top card. */
+  offers?: React.ReactNode
   /** Shopper-picked cards for the top of home; empty means automatic. */
   quickIds?: string[]; onQuickChange?: (ids: string[]) => void
   /** Upcoming table bookings (shown under the top card when there are any). */
@@ -121,6 +123,8 @@ export function HomeFeed<T extends FeedShop>({
 
     <FadeUp delay={100}><NextRewardHero shops={shops} memberships={memberships} catalog={catalog} onSelect={onShowCard ?? onSelect} quickIds={quickIds} onEditQuick={onQuickChange ? () => setEditingQuick(true) : undefined} /></FadeUp>
     {bookings}
+
+    {offers ? <FadeUp delay={140}>{offers}</FadeUp> : null}
 
     {joined.length > 0 && <FadeUp delay={180} style={s.section}>
       <Heading title="Your cards" />

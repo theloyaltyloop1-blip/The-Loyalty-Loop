@@ -2,6 +2,7 @@ import { WhirlEmpty } from "./Whirl";
 import { AppSwitch } from "./components/AppSwitch";
 import { WhirlProgress, WhirlSpinner } from '../../../packages/whirl/native'
 import { CardDesigner } from "./CardDesigner";
+import { QuietOffersPage } from "./QuietOffers";
 import { showAlert } from "./components/AppAlert";
 import { Explainer, type ExplainerKind } from "./components/Explainers";
 import { buildShopArgs, parseAmount, PROGRAMMES, programmeIdFor, type ProgrammeId } from "@loyalty-loop/loyalty";
@@ -83,7 +84,8 @@ export type NativeOwnerPage =
   | "help"
   | "closure"
   | "walkpast"
-  | "tables";
+  | "tables"
+  | "offers";
 
 export type NativeOnboardingDestination =
   | "analytics"
@@ -2753,6 +2755,10 @@ function TablesPage({ business, userId, onBack, preview = false }: PageProps) {
   return <TableBookingsPage businessId={business.id} userId={userId} onBack={onBack} preview={preview} />;
 }
 
+function OffersPage({ business, onBack, preview = false }: PageProps) {
+  return <QuietOffersPage businessId={business.id} isOwner onBack={onBack} preview={preview} />;
+}
+
 export function NativeOwnerPageView({
   page,
   ...props
@@ -2773,6 +2779,7 @@ export function NativeOwnerPageView({
         closure: ShopClosurePage,
         walkpast: WalkPastPage,
         tables: TablesPage,
+        offers: OffersPage,
       })[page],
     [page],
   );
