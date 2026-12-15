@@ -1771,8 +1771,8 @@ function ShopDetail({
               style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: addingToWallet ? 0.5 : pressed ? 0.8 : 1 })}
             >
               <Image
-                source={Platform.OS === 'ios' ? require('./assets/wallet/add-to-apple-wallet.webp') : require('./assets/wallet/add-to-google-wallet.png')}
-                style={{ width: Platform.OS === 'ios' ? 161 : 176, height: 50 }}
+                source={Platform.OS === 'ios' ? require('./assets/wallet/add-to-apple-wallet.png') : require('./assets/wallet/add-to-google-wallet.png')}
+                style={{ width: Platform.OS === 'ios' ? 158 : 181, height: 50 }}
                 resizeMode="contain"
               />
             </Pressable>
