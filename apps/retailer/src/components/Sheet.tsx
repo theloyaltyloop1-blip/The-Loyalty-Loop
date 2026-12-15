@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { useKeyboardHeight } from './KeyboardAware'
-import { themed } from '@loyalty-loop/design-tokens'
+import { colors, schemeColor, themed } from '@loyalty-loop/design-tokens'
 
 /** Gesture-driven bottom sheet: drag-to-dismiss with 1:1 finger tracking, spring
  * settle, velocity-based dismissal and rubber-banding past the open position.
@@ -48,6 +48,9 @@ export function Sheet({
   visible: boolean
   onClose: () => void
   children: ReactNode
+  /** Panel styling. Leave it out and the sheet gets a default panel (theme background, 28px top
+   *  corners, grab handle, bottom safe-area padding, capped at 90% of the screen) so it can never
+   *  render see-through. Pass it to fully style the panel yourself. */
   sheetStyle?: StyleProp<ViewStyle>
   /** Show a dimmed, drag-progress-linked backdrop behind the sheet. */
   backdrop?: boolean
@@ -211,7 +214,7 @@ export function Sheet({
   const sheetContent = (
     <Animated.View
       style={[
-        sheetStyle,
+        sheetStyle ?? [styles.panel, { paddingBottom: insets.bottom }],
         // With the keyboard up, the sheet sits on top of it; never let it grow
         // past the top of the screen (its own scroll area takes up the slack).
         !canExpand && keyboardHeight > 0 ? { maxHeight: screenHeight - keyboardHeight - KEYBOARD_TOP_GAP } : null,
@@ -220,6 +223,7 @@ export function Sheet({
       onLayout={(e) => handleLayout(e.nativeEvent.layout.height)}
     >
       {children}
+      {sheetStyle == null && <View pointerEvents="none" style={styles.grabHandle} />}
       {dragArea === 'handle' && (
         <GestureDetector gesture={pan}>
           <Animated.View pointerEvents="box-only" style={[StyleSheet.absoluteFillObject, { height: dragAreaHeight }]} />
@@ -256,5 +260,21 @@ export function Sheet({
 const styles = themed(() => StyleSheet.create({
   root: { flex: 1 },
   host: { flex: 1, justifyContent: 'flex-end' },
+  panel: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: '90%',
+    overflow: 'hidden',
+  },
+  grabHandle: {
+    position: 'absolute',
+    top: 8,
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: schemeColor('rgba(0,0,0,0.18)', 'bg'),
+  },
   scrim: { backgroundColor: 'rgba(0,0,0,0.4)' },
 }))

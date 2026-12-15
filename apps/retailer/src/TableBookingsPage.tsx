@@ -199,7 +199,7 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
 
       <Sheet visible={!!o} onClose={() => setOpen(null)}>
         {o ? (
-          <View style={s.sheet}>
+          <ScrollView contentContainerStyle={s.sheet}>
             <Text style={s.sheetTitle}>{o.first_name}, {people(o.party_size)}</Text>
             <Text style={s.sheetWhen}>{dayText(o.starts_at)} at {timeText(o.starts_at)}</Text>
             {o.note ? <Text style={s.sheetNote}>“{o.note}”</Text> : null}
@@ -226,7 +226,7 @@ export function TableBookingsPage({ businessId, userId, onBack, preview = false 
               ])} style={s.linkBtn}><Text style={s.linkText}>Cancel this table</Text></Pressable>
             ) : null}
             {o.status === "seated" ? <Text style={s.panelText}>{o.stamp_awarded ? "Seated, stamp added." : "Seated."}</Text> : null}
-          </View>
+          </ScrollView>
         ) : <View />}
       </Sheet>
 
