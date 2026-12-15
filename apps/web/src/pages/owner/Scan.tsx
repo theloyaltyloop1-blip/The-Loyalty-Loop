@@ -6,6 +6,7 @@ import { BrowserQRCodeReader } from '@zxing/browser'
 import { Camera, CameraOff, Check, Gift } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { parseRewardQr } from '@/lib/reward-qr'
+import { parseWinbackQr } from '@/lib/winback-qr'
 import { OwnerLayout } from '@/components/owner-layout'
 import { BarePageSkeleton } from '@/components/page-skeleton'
 import { useOwner } from '@/lib/owner-context'
@@ -20,6 +21,7 @@ import {
   lookupUserByStampCode,
   fetchScannedMemberDetails,
   redeemReward,
+  redeemWinbackCoupon,
   fetchSpendSummary,
   redeemPointsForCash,
   cashRedeemErrorMessage,
@@ -158,7 +160,9 @@ function StampPanel({ businessId, unit }: { businessId: string; unit: string }) 
   async function handleQrResult(value: string) {
     const m = value.match(/^loyaltyloop:customer:(.+)$/)
     if (!m) {
-      setError('That QR code is not a Loyalty Loop customer card.')
+      setError(parseWinbackQr(value)
+        ? 'That is a win-back coupon. Switch to "Redeem reward" to use it.'
+        : 'That QR code is not a Loyalty Loop customer card.')
       setScanCycle((cycle) => cycle + 1)
       return
     }
@@ -534,7 +538,9 @@ function SpendPanel({ businessId, staffUserId, isOwner }: { businessId: string; 
   async function handleQrResult(value: string) {
     const m = value.match(/^loyaltyloop:customer:(.+)$/)
     if (!m) {
-      setError('That QR code is not a Loyalty Loop customer card.')
+      setError(parseWinbackQr(value)
+        ? 'That is a win-back coupon. Switch to "Redeem reward" to use it.'
+        : 'That QR code is not a Loyalty Loop customer card.')
       setScanCycle((cycle) => cycle + 1)
       return
     }
@@ -835,6 +841,11 @@ function RedeemPanel({ businessId }: { businessId: string }) {
     setError(null)
     setSuccess(null)
     try {
+      const normalized = code.replace(/\s+/g, '').toUpperCase()
+      if (normalized.startsWith('COMEBACK')) {
+        await applyWinback(normalized)
+        return
+      }
       const result = await findRewardByCode(businessId, code)
       if (!result) {
         setError('No reward found with that code at this shop.')
@@ -849,8 +860,30 @@ function RedeemPanel({ businessId }: { businessId: string }) {
     }
   }
 
+  /** Redeems a win-back coupon (scanned or typed). Throws a readable Error on failure. */
+  async function applyWinback(winbackCode: string) {
+    await redeemWinbackCoupon(businessId, winbackCode)
+    setReward(null)
+    setCode('')
+    setSuccess('Win-back code accepted. Give the customer their welcome-back extra. The code is now used up.')
+  }
+
   async function handleQrResult(value: string) {
     setCameraOn(false)
+    const winbackCode = parseWinbackQr(value)
+    if (winbackCode) {
+      setBusy(true)
+      setError(null)
+      setSuccess(null)
+      try {
+        await applyWinback(winbackCode)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not use this win-back code.')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     const token = parseRewardQr(value)
     if (!token) {
       setError('That QR code is not a Loyalty Loop reward.')
@@ -919,7 +952,7 @@ function RedeemPanel({ businessId }: { businessId: string }) {
       <div className="flex items-center gap-2">
         <input
           className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 font-mono font-bold tracking-widest outline-none placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:border-primary focus:ring-3 focus:ring-primary/20"
-          placeholder="Reward's short code"
+          placeholder="Reward or COMEBACK code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleLookup()}

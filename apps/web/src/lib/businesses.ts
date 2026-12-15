@@ -978,6 +978,24 @@ export async function findRewardByToken(businessId: string, qrToken: string): Pr
 /** Marks a reward redeemed. enforce_rewards_update_scope additionally
  * guarantees this can only move forward once (can't redeem twice, can't
  * un-redeem, can't redeem past expiry). */
+/** Uses up a win-back coupon (COMEBACK code) at this shop. Same RPC and messages as the Business app. */
+export async function redeemWinbackCoupon(businessId: string, code: string): Promise<{ user_id: string; code: string }> {
+  const { data, error } = await supabase.rpc('redeem_winback_coupon', {
+    _business_id: businessId,
+    _code: code.replace(/\s+/g, '').toUpperCase(),
+  })
+  if (error) throw new Error(winbackCouponError(error.message))
+  return data as { user_id: string; code: string }
+}
+
+export function winbackCouponError(message: string): string {
+  if (message.includes('coupon_already_used')) return 'This win-back code has already been used.'
+  if (message.includes('coupon_expired')) return 'This win-back code has expired.'
+  if (message.includes('coupon_not_found')) return "That win-back code isn't valid for this shop."
+  if (message.includes('not_allowed')) return "Your staff account can't redeem codes here."
+  return 'Could not use this win-back code. Please try again.'
+}
+
 export async function redeemReward(rewardId: string) {
   const { error } = await supabase.from('rewards').update({ redeemed_at: new Date().toISOString() }).eq('id', rewardId)
   if (error) throw error

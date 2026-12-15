@@ -3,6 +3,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode@1.5.4";
 import { isDemoAddress } from "../_shared/demo.ts";
+import { sendPendingPushes } from "../_shared/push.ts";
+import { supabasePushStore } from "../_shared/push-store.ts";
 
 // Win-back emails: a one-use COMEBACK coupon for members who have gone quiet.
 //
@@ -20,7 +22,7 @@ import { isDemoAddress } from "../_shared/demo.ts";
 //     not had a win-back since their last visit or in the last 30 days, up to
 //     AUTO_CAP per shop per day.
 //
-// Both: promo opt-outs are never emailed; a row is logged 'sent' only when Resend
+// Both: promo opt-outs are never emailed; each sent coupon also gets a push (kind 'promo'); a row is logged 'sent' only when Resend
 // accepted it, so a failure never locks a customer out. Coupons are redeemed once
 // at the till via redeem_winback_coupon (30-day expiry from winback_email_log).
 
@@ -210,7 +212,28 @@ async function sendOne(admin: SupabaseClient, shop: Shop, c: Candidate, test = f
     error: errText,
   });
   if (logErr) console.error("winback log insert failed", shop.id, logErr.message);
+  // A coupon only exists when the email went out (status 'sent'), so only then tell the
+  // shopper's phone too. Kind 'promo' obeys the shopper's "offers" notification switch;
+  // demo accounts never get here (their email is never sent). Tapping opens the shop page.
+  if (ok && !logErr) await pushCoupon(admin, shop, c.user_id);
   return ok;
+}
+
+async function pushCoupon(admin: SupabaseClient, shop: Shop, userId: string) {
+  try {
+    const { error } = await admin.from("notifications").insert({
+      user_id: userId,
+      business_id: shop.id,
+      kind: "promo",
+      title: `${shop.name} sent you a welcome-back reward`,
+      body: "Open the app to use it. It's in your email too.",
+    });
+    if (error) throw error;
+    await sendPendingPushes(supabasePushStore(admin), fetch, userId, shop.id);
+  } catch (e) {
+    // The email and coupon already went out; a failed push must not undo them.
+    console.error("winback push failed", shop.id, e instanceof Error ? e.message : String(e));
+  }
 }
 
 // ---------- daily job ----------
