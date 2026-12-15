@@ -120,7 +120,7 @@ export function OffersNowRow({ shops, location, onOpenShop }: {
         ? { lat: shop.lat, lng: shop.lng } : null
       return { offer, shop, miles: location && at ? milesBetween(location, at) : null }
     })
-    .filter(r => r.shop && (r.miles === null || r.miles <= 15))
+    .filter(r => r.shop && r.offer.my_status !== 'used' && (r.miles === null || r.miles <= 15))
     .sort((a, b) => {
       if (a.offer.runs_today !== b.offer.runs_today) return a.offer.runs_today ? -1 : 1
       if (a.miles === null && b.miles === null) return 0
