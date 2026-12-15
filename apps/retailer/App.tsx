@@ -822,6 +822,8 @@ function StampsScreen({
     stamp_count?: number | null;
     points_balance?: number | null;
   } | null>(null);
+  // This customer's open table bookings at this shop, shown when their QR is scanned.
+  const [memberBookings, setMemberBookings] = useState<{ id: string; starts_at: string; party_size: number; note: string | null; status: string }[]>([]);
   // The shop's reward ladder, for "Sam · 7 of 10 stamps" above the Award button.
   const [ladder, setLadder] = useState<LadderRung[]>([]);
   const [activeReward, setActiveReward] = useState<ActiveReward | null>(null);
@@ -1111,6 +1113,11 @@ function StampsScreen({
 
   async function loadMemberDetails(userId: string) {
     void (spendShop ? loadSpendSummary(userId) : loadLinkStatus(userId));
+    setMemberBookings([]);
+    void supabase.rpc("member_table_bookings", { _business_id: business.id, _user_id: userId }).then(({ data, error }) => {
+      // Older databases or shops without bookings simply show nothing.
+      if (!error) setMemberBookings((data ?? []) as typeof memberBookings);
+    });
     const [{ data: memberRows }, { data: rewardRows }] = await Promise.all([
       supabase.rpc("get_scanned_member_details", { _business_id: business.id, _user_id: userId }),
       supabase
@@ -1665,6 +1672,18 @@ function StampsScreen({
                     : `${matched.first_name || "This customer"} has no reward ready to use yet.`}
                 </Text>
               )}
+              {memberBookings.length > 0 ? (
+                <View style={{ backgroundColor: "#F2B544", borderWidth: 2, borderColor: "#1A2138", borderRadius: 16, padding: 14, marginBottom: 12 }}>
+                  <Text style={{ fontSize: 14, fontWeight: "900", color: "#2A2410", marginBottom: 6 }}>Table booking</Text>
+                  {memberBookings.map((b) => (
+                    <Text key={b.id} style={{ fontSize: 14, fontWeight: "700", color: "#2A2410", marginTop: 2 }}>
+                      {new Date(b.starts_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · {b.party_size} {b.party_size === 1 ? "person" : "people"} · {b.status === "confirmed" ? "Confirmed" : "Waiting for you to answer"}
+                      {b.note ? `\nNote: ${b.note}` : ""}
+                    </Text>
+                  ))}
+                  <Text style={{ fontSize: 12, color: "#2A2410", marginTop: 6 }}>Answer or seat them in Shop, then Table bookings.</Text>
+                </View>
+              ) : null}
               <FoldSection title="Customer details">
                 <View style={styles.memberInfoRow}>
                   <Text style={styles.memberInfoLabel}>Name</Text>

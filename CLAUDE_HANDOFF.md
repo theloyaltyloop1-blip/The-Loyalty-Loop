@@ -119,6 +119,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-15 - Table booking emails and booking shown on QR scan - NOT shipped
+- What: shopper gets an email when a table request is received, confirmed, declined or cancelled (new edge function `send-table-booking-email`, fired by a new trigger on `table_bookings`, same vault secret as the push). Staff scanning a customer's normal QR now see an amber "Table booking" card with that customer's open bookings at the shop. Home already showed Waiting / Confirmed / Not available; unchanged.
+- Branch `claude/table-booking-comms`, NOT committed. Files: `supabase/migrations/20261215150000_table_booking_emails.sql` (trigger, `member_table_bookings`), `supabase/functions/send-table-booking-email/index.ts`, `supabase/config.toml`, `apps/retailer/App.tsx`.
+- Checks run: real `npm ci`; `npx tsc --noEmit` in apps/retailer passes. NOT run: the SQL, the function under Deno, a real email, the app. Not checked on a phone. Shopper app unchanged. Website Scan page does not show bookings.
+- Release order (each needs the owner's yes): deploy function, apply migration, commit/push, Business OTAs 1.0.1 and 1.0.2. Next: owner.
 ### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
 - What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
 - Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.
