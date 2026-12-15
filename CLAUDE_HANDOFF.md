@@ -119,6 +119,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+
+### 2026-12-15 - Official "Add to Google Wallet" badge in shopper app - NOT shipped
+- Android shop page now shows the standard Google Wallet badge (the owner's supplied PNG, `apps/shopper/assets/wallet/add-to-google-wallet.png`) instead of the themed row. Edit: `apps/shopper/App.tsx` (wallet row). iOS shows the owner-supplied Apple badge (`add-to-apple-wallet.webp`).
+- Branch `wallet-badges` (worktree `wt-wallet-badges`), not committed. Checked: `npx tsc --noEmit` passed. Not checked: on a phone, badge sizing.
+- Next: JS only; OTA after the owner's yes.
 ### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
 - What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
 - Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.
