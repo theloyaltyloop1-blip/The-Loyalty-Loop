@@ -1763,7 +1763,19 @@ function ShopDetail({
         <BookTable businessId={business.id} shopName={business.name} accent={skin.accent} ink={skin.dark ? skin.bg : skin.ink} />
         {membership ? (
           <View style={{ gap: 12, marginTop: 16 }}>
-            <PassRow skin={skin} icon={<WalletIcon size={20} color={skin.ink} />} label={addingToWallet ? 'Preparing…' : Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} onPress={addingToWallet ? undefined : addToWallet} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'}
+              disabled={addingToWallet}
+              onPress={addToWallet}
+              style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: addingToWallet ? 0.5 : pressed ? 0.8 : 1 })}
+            >
+              <Image
+                source={Platform.OS === 'ios' ? require('./assets/wallet/add-to-apple-wallet.webp') : require('./assets/wallet/add-to-google-wallet.png')}
+                style={{ width: Platform.OS === 'ios' ? 161 : 176, height: 50 }}
+                resizeMode="contain"
+              />
+            </Pressable>
             <PassRow skin={skin} icon={<BellIcon color={skin.ink} size={20} />} label="News and offers" right={<AppSwitch value={!membership.promos_opted_out} onValueChange={(v) => void setShopNotifications(v)} trackColor={{ true: skin.accent }} />} />
           </View>
         ) : null}
