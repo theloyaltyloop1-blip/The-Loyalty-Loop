@@ -119,6 +119,13 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-15 - Date and time pickers are spinning wheels, not dropdown lists - NOT shipped
+- What: new `WheelSelect` (twin files `apps/retailer/src/components/WheelSelect.tsx`, `apps/shopper/src/components/WheelSelect.tsx`): snapping scroll columns with a highlight band and a tick haptic. Plain JS ScrollView, no new dependency, so it can go by OTA. Used in: Business opening-hours time sheet (hour + minute, was two dropdowns), Business quiet offers (From / Until time wheels replace the chip strips; "Ends" is now a day/month/year wheel with "Remove end date", was a typed YYYY-MM-DD box), shopper birthday picker (month + day wheels, was two dropdowns). Retailer `DropdownField.tsx` deleted (no users left).
+- Branch `claude/wheel-selectors` from origin/main 5bb5943. Files: those above plus `OpeningHoursEditor.tsx`, `QuietOffers.tsx`, `Birthday.tsx`.
+- Checks run: `npx tsc --noEmit` in `apps/shopper` and `apps/retailer`, both clean. Not run: on a phone or emulator (scroll snapping, initial position on Android, haptics unseen); web build (web untouched).
+- Left alone: web pages (`Profile.tsx` birthday selects, desktop-only; `Settings.tsx` already uses native `type="time"`), shopper table-booking day strip and time slots (server availability, not free choice), `DemoMode` hours select (a duration, not a time).
+- Behaviour to know: the birthday wheel starts on 1 January when none is saved, and Save saves what the wheel shows (button reads "Save 1 January").
+- Next: owner yes to commit, merge and OTA (Claude); phone check by owner after the OTA.
 ### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
 - What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
 - Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.

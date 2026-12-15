@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { colors, schemeColor, themed } from '@loyalty-loop/design-tokens'
 import { supabase } from '../supabase'
 import { showAlert } from './AppAlert'
 import { Sheet } from './Sheet'
+import { WheelSelect } from './WheelSelect'
 import { haptic } from '../haptics'
 
 // Birthday rewards. The shopper gives a day and month; we store it in
@@ -57,50 +58,13 @@ export function useMyBirthday(userId: string) {
   return { birthday, save }
 }
 
-/** A normal dropdown: a field showing the choice; tapping it opens a short scrolling list
- * right under it. Inline (no pop-up on pop-up), because the picker already lives in a sheet. */
-function DropdownField({ label, value, placeholder, options, open, onToggle, onSelect }: {
-  label: string
-  value: number | null
-  placeholder: string
-  options: { value: number; label: string }[]
-  open: boolean
-  onToggle: () => void
-  onSelect: (value: number) => void
-}) {
-  const chosen = options.find((o) => o.value === value)
-  return (
-    <View>
-      <Text style={s.label}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${chosen?.label ?? 'not chosen'}`} accessibilityState={{ expanded: open }}
-        onPress={onToggle} style={[s.field, open && s.fieldOpen]}>
-        <Text style={[s.fieldText, !chosen && s.fieldPlaceholder]}>{chosen?.label ?? placeholder}</Text>
-        <Text style={s.fieldCaret}>{open ? '▴' : '▾'}</Text>
-      </Pressable>
-      {open ? (
-        <ScrollView nestedScrollEnabled style={s.list} keyboardShouldPersistTaps="handled">
-          {options.map((o) => {
-            const on = o.value === value
-            return (
-              <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onSelect(o.value)} style={[s.option, on && s.optionOn]}>
-                <Text style={[s.optionText, on && s.optionTextOn]}>{o.label}</Text>
-              </Pressable>
-            )
-          })}
-        </ScrollView>
-      ) : null}
-    </View>
-  )
-}
-
-/** Month then day, as two dropdowns. Saves straight to the profile. */
+/** Month then day, as two wheels. Saves straight to the profile. */
 export function BirthdayPicker({ userId, onDone }: { userId: string; onDone?: () => void }) {
   const { birthday, save } = useMyBirthday(userId)
   const current = partsOf(birthday)
   const [month, setMonth] = useState<number | null>(current?.month ?? null)
   const [day, setDay] = useState<number | null>(current?.day ?? null)
   const [busy, setBusy] = useState(false)
-  const [open, setOpen] = useState<'month' | 'day' | null>(null)
   useEffect(() => {
     const p = partsOf(birthday)
     setMonth(p?.month ?? null)
@@ -108,9 +72,8 @@ export function BirthdayPicker({ userId, onDone }: { userId: string; onDone?: ()
   }, [birthday])
 
   async function submit(remove = false) {
-    if (!remove && (!month || !day)) return showAlert('Pick a day and month', 'Choose the month first, then the day.')
     setBusy(true)
-    const ok = await save(remove ? null : month, remove ? null : day)
+    const ok = await save(remove ? null : month ?? 1, remove ? null : day ?? 1)
     setBusy(false)
     if (!ok) return showAlert('Could not save your birthday', 'Check the connection and try again.')
     haptic.success()
@@ -121,16 +84,14 @@ export function BirthdayPicker({ userId, onDone }: { userId: string; onDone?: ()
   return (
     <View style={s.picker}>
       <Text style={s.why}>Shops that give birthday treats add a little extra on your first visit in your birthday month. Shops never see your birthday, and we don’t need the year.</Text>
-      <DropdownField label="Month" placeholder="Choose a month" value={month} open={open === 'month'}
-        options={MONTHS.map((name, i) => ({ value: i + 1, label: name }))}
-        onToggle={() => setOpen(open === 'month' ? null : 'month')}
-        onSelect={(m) => { setMonth(m); if (day && day > DAYS_IN[m - 1]) setDay(null); setOpen(null) }} />
-      <DropdownField label="Day" placeholder="Choose a day" value={day} open={open === 'day'}
-        options={Array.from({ length: days }, (_, i) => ({ value: i + 1, label: String(i + 1) }))}
-        onToggle={() => setOpen(open === 'day' ? null : 'day')}
-        onSelect={(d) => { setDay(d); setOpen(null) }} />
+      <WheelSelect columns={[
+        { key: 'month', label: 'Month', flex: 1.6, value: String(month ?? 1), options: MONTHS.map((name, i) => ({ value: String(i + 1), label: name })),
+          onChange: (v) => { const m = Number(v); setMonth(m); setDay((d) => Math.min(d ?? 1, DAYS_IN[m - 1])) } },
+        { key: 'day', label: 'Day', value: String(day ?? 1), options: Array.from({ length: days }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+          onChange: (v) => setDay(Number(v)) },
+      ]} />
       <Pressable accessibilityRole="button" disabled={busy} onPress={() => void submit()} style={[s.save, busy && { opacity: 0.6 }]}>
-        <Text style={s.saveText}>{busy ? 'Saving…' : month && day ? `Save ${day} ${MONTHS[month - 1]}` : 'Save'}</Text>
+        <Text style={s.saveText}>{busy ? 'Saving…' : `Save ${day ?? 1} ${MONTHS[(month ?? 1) - 1]}`}</Text>
       </Pressable>
       {birthday ? (
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => void submit(true)} hitSlop={8} style={s.remove}>
@@ -214,16 +175,6 @@ const s = themed(() => StyleSheet.create({
   picker: { gap: 10 },
   why: { color: schemeColor('#000000', 'fg'), fontSize: 14, lineHeight: 20 },
   label: { fontSize: 14, fontWeight: '600', color: schemeColor('#000000', 'fg'), marginTop: 6 },
-  field: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: schemeColor(AMBER_BG, 'bg') },
-  fieldOpen: { borderWidth: 2, borderColor: colors.primary },
-  fieldText: { fontSize: 16, fontWeight: '600', color: schemeColor(AMBER_INK, 'fg') },
-  fieldPlaceholder: { fontWeight: '500', opacity: 0.7 },
-  fieldCaret: { fontSize: 16, color: schemeColor(AMBER_INK, 'fg') },
-  list: { maxHeight: 220, marginTop: 6, borderRadius: 12, backgroundColor: schemeColor(AMBER_BG, 'bg') },
-  option: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
-  optionOn: { backgroundColor: colors.primary },
-  optionText: { fontSize: 16, color: schemeColor(AMBER_INK, 'fg') },
-  optionTextOn: { color: colors.onPrimary, fontWeight: '700' },
   save: { marginTop: 12, minHeight: 50, borderRadius: 25, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   saveText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
   remove: { alignSelf: 'center', paddingVertical: 8 },
