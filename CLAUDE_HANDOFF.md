@@ -119,6 +119,13 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-15 - Bottom sheets: drag the handle up, height stays where you let go - NOT shipped
+- What: shared `Sheet` (shopper + Business, twin files) got an opt-in `expandable` prop. Opens at natural height capped ~60% of screen; drag handle up grows it with the finger, stays at any height, fast flick up goes to full (below status bar), past full rubber-bands. Fast flick down or past the old dismiss distance closes. Content that already fits under the cap keeps open/dismiss only. Keyboard maxHeight, reduced motion, backdrop, Android back kept. JS only, no new deps.
+- Opted in: shopper settings sheet and category sheet (App.tsx), QuickCardsSheet, AskWhirlSheet (both apps). Other callers untouched (default off). Checked all `<Sheet` callers in both apps.
+- Files: apps/shopper/src/components/Sheet.tsx, apps/retailer/src/components/Sheet.tsx, apps/shopper/App.tsx, apps/shopper/src/components/{QuickCardsSheet,AskWhirlSheet}.tsx, apps/retailer/src/components/AskWhirlSheet.tsx. Branch claude/sheet-snap-points-58834f, not committed.
+- Checks run: `npx tsc --noEmit` in both apps: no errors in any Sheet file; only pre-existing missing-module errors (@expo-google-fonts/*, expo-sqlite/kv-store) from this worktree's install. Not checked on a phone, not run in a simulator.
+- Open: test on a phone (settings sheet drag up/down, flick, keyboard); then commit, merge and OTA need the owner's yes. Next: owner.
+
 ### 2026-12-15 - Quiet-hour offers - LIVE (commit 25779fd on main, migration applied, OTAs)
 - What: shops post a discount for quiet times (title, % off / £ off / free item, days, times, places a day, optional end date). Every signed-in shopper sees live offers: "Offers now" row on Home (nearest first, within 15 miles), offer cards on the shop page, one claim sheet (code `QH` + 5 letters and a QR, "Give my place back"), "My offers" on the Rewards tab. Claiming joins the shop. Staff type or scan the code on Scan: the claim is used and one stamp goes in through the normal `transactions` insert (client_ref = claim id). Spend shops get no stamp (told why). The shop applies the discount itself.
 - Business: "Quiet-hour offers" tile (owner) on the Shop tab beside Walk-past and Table bookings; page with coloured offer cards (today's claimed/used, Pause/Resume) and one create/edit sheet with End offer.

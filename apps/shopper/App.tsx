@@ -894,7 +894,7 @@ function SettingsSheet({ visible, session, userId, stampCode, onClose, initialVi
     ])
   }
   return (
-    <Sheet visible={visible} onClose={onClose} sheetStyle={[styles.sheet, styles.settingsSheet]} dragArea="handle" dragAreaHeight={44}>
+    <Sheet visible={visible} onClose={onClose} sheetStyle={[styles.sheet, styles.settingsSheet]} dragArea="handle" dragAreaHeight={44} expandable>
       <SafeAreaView edges={['bottom']}>
         <View style={styles.sheetHandle} />
         <View style={styles.sheetHeaderRow}>
@@ -2501,7 +2501,7 @@ function ExploreTab({ businesses, load, onSelect, onOpenMap, onAsk }: {
         )}
       </ScrollView>
 
-      <Sheet visible={category !== null} onClose={() => setCategory(null)} sheetStyle={[styles.sheet, styles.settingsSheet]} dragArea="handle" dragAreaHeight={44}>
+      <Sheet visible={category !== null} onClose={() => setCategory(null)} sheetStyle={[styles.sheet, styles.settingsSheet]} dragArea="handle" dragAreaHeight={44} expandable>
         <SafeAreaView edges={['bottom']}>
           <View style={styles.sheetHandle} />
           <Text style={styles.exploreSheetTitle} accessibilityRole="header" numberOfLines={1}>{category}</Text>

@@ -131,7 +131,7 @@ export function AskWhirlSheet({ visible, onClose, mode, businessId, stats, near,
   const blocked = state === 'offline' || state === 'minute' || state === 'day' || state === 'resting'
 
   return (
-    <Sheet visible={visible} onClose={onClose} sheetStyle={[s.sheet, { backgroundColor: t.bg, borderColor: t.border, maxHeight: '88%' }]}>
+    <Sheet visible={visible} onClose={onClose} expandable sheetStyle={[s.sheet, { backgroundColor: t.bg, borderColor: t.border, maxHeight: '88%' }]}>
       <View style={s.wrap}>
         <View style={[s.handle, { backgroundColor: t.border }]} />
         {notice === 'show' ? (

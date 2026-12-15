@@ -22,7 +22,7 @@ export function QuickCardsSheet<T extends HomeShop>({ visible, onClose, shops, m
 }) {
   const full = selected.length >= QUICK_CARDS_MAX
   return (
-    <Sheet visible={visible} onClose={onClose} sheetStyle={s.sheet} dragArea="handle" dragAreaHeight={44}>
+    <Sheet visible={visible} onClose={onClose} sheetStyle={s.sheet} dragArea="handle" dragAreaHeight={44} expandable>
       <SafeAreaView edges={['bottom']}>
         <View style={s.handle} />
         <Text accessibilityRole="header" style={s.title}>Quick cards</Text>

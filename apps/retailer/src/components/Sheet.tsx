@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Dimensions, Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Dimensions, Modal, Pressable, StatusBar, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   Easing,
@@ -11,6 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { useKeyboardHeight } from './KeyboardAware'
@@ -29,6 +30,10 @@ const DISMISS_VELOCITY = 800 // px/s downward flick — enough alone to dismiss
 const DISMISS_DISTANCE_RATIO = 0.3 // or dragged past 30% of the sheet's height
 const KEYBOARD_TOP_GAP = 56 // room left above a sheet sitting on the keyboard (status bar + a little)
 const RUBBER_BAND = 0.25 // resistance when dragged upward past the open position
+const MID_HEIGHT_RATIO = 0.6 // expandable sheets open at most this tall (their middle stop)
+const MIN_EXPAND_ROOM = 48 // px of extra height needed before a sheet is worth expanding
+const FLICK_VELOCITY = 500 // px/s upward flick that jumps straight to full height
+const TOP_GAP = 8 // breathing room under the status bar when full height
 
 export function Sheet({
   visible,
@@ -38,6 +43,7 @@ export function Sheet({
   backdrop = true,
   dragArea = 'handle',
   dragAreaHeight = 32,
+  expandable = false,
 }: {
   visible: boolean
   onClose: () => void
@@ -50,6 +56,12 @@ export function Sheet({
    *  'full': the whole sheet is draggable — use when there's no scrolling content. */
   dragArea?: 'handle' | 'full'
   dragAreaHeight?: number
+  /** Dynamic height for tall, scrolling sheets (needs dragArea="handle"). The sheet opens at its
+   *  natural height, capped at ~60% of the screen. Dragging the handle up grows it with the finger
+   *  and it stays at whatever height it is let go, up to full height (below the status bar); a fast
+   *  flick up goes to full. A fast flick down, or dragging down past the dismiss distance, closes
+   *  it. A sheet whose content already fits under the cap only opens and dismisses. */
+  expandable?: boolean
 }) {
   const reducedMotion = useReducedMotion()
   const keyboardHeight = useKeyboardHeight()
@@ -58,6 +70,24 @@ export function Sheet({
   const travel = useSharedValue(screenHeight)
   const translateY = useSharedValue(screenHeight)
   const dragStartY = useSharedValue(0)
+  const insets = useSafeAreaInsets()
+  const canExpand = expandable && dragArea === 'handle'
+  // Extra height above the sheet's natural (middle) height, in px. 0 = middle stop.
+  const expand = useSharedValue(0)
+  const startExpand = useSharedValue(0)
+  const midHeight = useSharedValue(0) // measured height at the middle stop
+  const midCap = useSharedValue(0) // tallest the middle stop may be
+  const fullHeight = useSharedValue(0) // tallest the sheet may be (below the status bar)
+  const expandedRef = useRef(false) // JS mirror: is the sheet away from the middle stop?
+
+  const topGap = Math.max(insets.top, StatusBar.currentHeight ?? 0) + TOP_GAP
+  const available = keyboardHeight > 0 ? screenHeight - keyboardHeight - KEYBOARD_TOP_GAP : screenHeight - topGap
+  fullHeight.set(available)
+  midCap.set(Math.min(available, screenHeight * MID_HEIGHT_RATIO))
+
+  function markExpanded(value: boolean) {
+    expandedRef.current = value
+  }
 
   function finishClose() {
     setMounted(false)
@@ -76,6 +106,9 @@ export function Sheet({
   useEffect(() => {
     if (visible) {
       setMounted(true)
+      expand.set(0)
+      midHeight.set(0)
+      expandedRef.current = false
       translateY.set(reducedMotion ? withTiming(0, { duration: 150 }) : withSpring(0, SPRING))
     } else if (mounted) {
       animateClosed()
@@ -85,17 +118,67 @@ export function Sheet({
 
   function handleLayout(height: number) {
     if (height > 0) travel.set(height)
+    // Only the settled middle stop defines the sheet's natural height.
+    if (height > 0 && !expandedRef.current) midHeight.set(height)
+  }
+
+  function snapTo(target: number, velocity: number) {
+    'worklet'
+    const settle = (finished?: boolean) => {
+      'worklet'
+      if (finished && target === 0) scheduleOnRN(markExpanded, false)
+    }
+    expand.set(
+      reducedMotion
+        ? withTiming(target, { duration: 150 }, settle)
+        : withSpring(target, { ...SPRING, velocity: -velocity }, settle),
+    )
+    translateY.set(reducedMotion ? withTiming(0, { duration: 150 }) : withSpring(0, { ...SPRING, velocity }))
   }
 
   const pan = Gesture.Pan()
     .onStart(() => {
       dragStartY.set(translateY.get())
+      startExpand.set(expand.get())
+      // Snap points apply only when the content was taller than the middle cap and there is room to grow.
+      const room = fullHeight.get() - midHeight.get()
+      if (canExpand && midHeight.get() >= midCap.get() - 1 && room >= MIN_EXPAND_ROOM) scheduleOnRN(markExpanded, true)
     })
     .onUpdate((e) => {
+      const maxExpand = fullHeight.get() - midHeight.get()
+      if (canExpand && midHeight.get() >= midCap.get() - 1 && maxExpand >= MIN_EXPAND_ROOM) {
+        const raw = startExpand.get() - e.translationY
+        if (raw >= 0) {
+          translateY.set(0)
+          expand.set(raw > maxExpand ? maxExpand + (raw - maxExpand) * RUBBER_BAND : raw)
+        } else {
+          expand.set(0)
+          translateY.set(-raw)
+        }
+        return
+      }
       const next = dragStartY.get() + e.translationY
       translateY.set(next < 0 ? next * RUBBER_BAND : next)
     })
     .onEnd((e) => {
+      const maxExpand = fullHeight.get() - midHeight.get()
+      if (canExpand && midHeight.get() >= midCap.get() - 1 && maxExpand >= MIN_EXPAND_ROOM) {
+        const lift = expand.get() // px above the natural height
+        const down = translateY.get() // px below the natural height
+        // Fast flick down, or dragged down far enough: close (existing distance / velocity rules).
+        if (e.velocityY > DISMISS_VELOCITY || (down > 0 && down > travel.get() * DISMISS_DISTANCE_RATIO)) {
+          translateY.set(
+            withTiming(travel.get(), CLOSE_TIMING, (finished) => {
+              if (finished) scheduleOnRN(finishClose)
+            }),
+          )
+          return
+        }
+        // Fast flick up goes to full height; otherwise the sheet stays wherever it was let go.
+        const target = e.velocityY < -FLICK_VELOCITY ? maxExpand : Math.min(Math.max(lift, 0), maxExpand)
+        snapTo(target, e.velocityY)
+        return
+      }
       const current = translateY.get()
       const shouldDismiss = current > 0 && (current > travel.get() * DISMISS_DISTANCE_RATIO || e.velocityY > DISMISS_VELOCITY)
       if (shouldDismiss) {
@@ -109,7 +192,16 @@ export function Sheet({
       }
     })
 
-  const sheetAnimStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.get() }] }))
+  const sheetAnimStyle = useAnimatedStyle(() => {
+    const move = { transform: [{ translateY: translateY.get() }] }
+    if (!canExpand) return move
+    const mid = midHeight.get()
+    const lift = expand.get()
+    // Expanded: pin the height to follow the finger. At the middle stop: only cap it, so the
+    // sheet keeps sizing itself to its content (e.g. when settings switches pages).
+    if (mid > 0 && lift > 0) return { ...move, minHeight: mid + lift, maxHeight: mid + lift }
+    return { ...move, minHeight: 0, maxHeight: midCap.get() }
+  })
   const backdropAnimStyle = useAnimatedStyle(() => ({
     opacity: interpolate(translateY.get(), [0, travel.get()], [1, 0], Extrapolation.CLAMP),
   }))
@@ -122,7 +214,7 @@ export function Sheet({
         sheetStyle,
         // With the keyboard up, the sheet sits on top of it; never let it grow
         // past the top of the screen (its own scroll area takes up the slack).
-        keyboardHeight > 0 ? { maxHeight: screenHeight - keyboardHeight - KEYBOARD_TOP_GAP } : null,
+        !canExpand && keyboardHeight > 0 ? { maxHeight: screenHeight - keyboardHeight - KEYBOARD_TOP_GAP } : null,
         sheetAnimStyle,
       ]}
       onLayout={(e) => handleLayout(e.nativeEvent.layout.height)}
