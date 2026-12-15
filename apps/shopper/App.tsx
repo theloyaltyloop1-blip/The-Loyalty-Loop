@@ -2501,9 +2501,13 @@ function ExploreTab({ businesses, load, onSelect, onOpenMap, onAsk }: {
         )}
       </ScrollView>
 
-      <Sheet visible={category !== null} onClose={() => setCategory(null)}>
-        <Text style={[styles.exploreSection, { marginTop: 0 }]}>{category}</Text>
-        <ScrollView style={{ maxHeight: 420 }}>{sheetShops.map(row)}</ScrollView>
+      <Sheet visible={category !== null} onClose={() => setCategory(null)} sheetStyle={[styles.sheet, styles.settingsSheet]} dragArea="handle" dragAreaHeight={44}>
+        <SafeAreaView edges={['bottom']}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.exploreSheetTitle} accessibilityRole="header" numberOfLines={1}>{category}</Text>
+          <Text style={styles.exploreSheetSub}>{sheetShops.length} {sheetShops.length === 1 ? 'shop' : 'shops'}{coords ? ', closest first' : ''}</Text>
+          <ScrollView style={styles.exploreSheetList} contentContainerStyle={{ flexGrow: 0 }}>{sheetShops.map(row)}</ScrollView>
+        </SafeAreaView>
       </Sheet>
     </View>
   )
@@ -3847,6 +3851,9 @@ const styles = themed(() => StyleSheet.create({
   exploreTileCount: { fontSize: 13, fontWeight: '600', opacity: 0.8 },
   exploreRail: { gap: 12, paddingRight: 20 },
   exploreCard: { width: 156, gap: 6, backgroundColor: schemeColor('#fff', 'bg'), borderRadius: 20, padding: 14 },
+  exploreSheetTitle: { fontFamily: fonts.nativeDisplay, fontSize: 24, color: colors.foreground },
+  exploreSheetSub: { fontSize: 13.5, fontWeight: '600', color: schemeColor('#55524C', 'fg'), marginTop: 2, marginBottom: 14 },
+  exploreSheetList: { flexGrow: 0, backgroundColor: schemeColor('#fff', 'bg'), borderRadius: 22 },
   exploreMessage: { marginTop: 16, borderRadius: 22, padding: 20, gap: 8 },
   exploreMessageTitle: { fontSize: 18, fontWeight: '800' },
   exploreMessageBody: { fontSize: 14, lineHeight: 20 },
