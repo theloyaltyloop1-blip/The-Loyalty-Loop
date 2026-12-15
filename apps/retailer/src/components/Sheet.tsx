@@ -147,7 +147,7 @@ export function Sheet({
     >
       <View style={[styles.host, keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
         {backdrop && (
-          <Animated.View style={[StyleSheet.absoluteFill, backdropAnimStyle]}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, backdropAnimStyle]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={animateClosed} />
           </Animated.View>
         )}
@@ -159,4 +159,5 @@ export function Sheet({
 
 const styles = themed(() => StyleSheet.create({
   host: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { backgroundColor: 'rgba(0,0,0,0.4)' },
 }))

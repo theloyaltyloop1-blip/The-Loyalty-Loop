@@ -604,8 +604,10 @@ export function ShopOnboarding({
         )}
       </KeyboardAwareScrollView>
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} dragArea="full">
+      <Sheet visible={picking} onClose={() => setPicking(false)} dragArea="full" sheetStyle={styles.sheet}>
+        <SafeAreaView edges={["bottom"]}>
         <View style={styles.sheetBody}>
+          <View style={styles.sheetHandle} />
           <Text style={styles.sheetTitle}>Choose a programme</Text>
           {PROGRAMME_ORDER.map((id) => {
             const Icon = id === "stamps" ? Stamp : id === "tiers" ? Gem : id === "points" ? Star : BadgeCheck;
@@ -629,6 +631,7 @@ export function ShopOnboarding({
             </View>
           </Pressable>
         </View>
+        </SafeAreaView>
       </Sheet>
     </SafeAreaView>
   );
@@ -828,6 +831,8 @@ const styles = themed(() => StyleSheet.create({
   back: { alignItems: "center", padding: 16 },
   backText: { color: schemeColor("#000000", 'fg'), fontSize: 15, fontWeight: "700" },
   liveBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: schemeColor("#3FA34D", 'bg'), alignItems: "center", justifyContent: "center", alignSelf: "center", marginBottom: 14 },
-  sheetBody: { padding: 20, paddingBottom: 32, gap: 12 },
+  sheet: { backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  sheetHandle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: schemeColor("rgba(0,0,0,0.18)", "bg"), marginBottom: 4 },
+  sheetBody: { padding: 20, paddingBottom: 12, gap: 12 },
   sheetTitle: { color: schemeColor("#000000", 'fg'), fontSize: 20, fontWeight: "800", marginBottom: 4 },
 }));
