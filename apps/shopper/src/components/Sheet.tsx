@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BlurView } from 'expo-blur'
 import { Dimensions, Modal, Pressable, StatusBar, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
   Easing,
   Extrapolation,
@@ -245,6 +245,9 @@ export function Sheet({
       statusBarTranslucent
       navigationBarTranslucent
     >
+      {/* Android draws a Modal in its own native window, outside the app's root GestureHandlerRootView,
+          so gestures inside it only fire if the Modal carries its own root view. */}
+      <GestureHandlerRootView style={styles.root}>
       <View style={[styles.host, keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
         {backdrop && (
           <AnimatedBlurView
@@ -257,11 +260,13 @@ export function Sheet({
         )}
         {dragArea === 'full' ? <GestureDetector gesture={pan}>{sheetContent}</GestureDetector> : sheetContent}
       </View>
+      </GestureHandlerRootView>
     </Modal>
   )
 }
 
 const styles = themed(() => StyleSheet.create({
+  root: { flex: 1 },
   host: { flex: 1, justifyContent: 'flex-end' },
   backdropTint: { backgroundColor: schemeColor('rgba(0,0,0,0.42)', 'bg') },
 }))
