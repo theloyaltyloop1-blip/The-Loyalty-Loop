@@ -64,7 +64,8 @@ website (`apps/web`, Vite, hosted on Vercel), backend (`supabase/`, Postgres + e
 ### OTA (JavaScript-only changes to either app)
 1. Confirm the change is JS only: no change to `package.json`, `app.json`, lockfile or
    native config since the store build. If there is one, stop: it needs a native build.
-2. Work from a worktree at `origin/main` with a real `npm ci`. Run from the app folder.
+2. Work from a worktree at `origin/main` with a real `npm ci` (run at the repo root; the apps are workspaces). Run `eas update` from the app folder.
+   Before publishing: `git fetch origin` and confirm your commit contains `origin/main`. Publish only from the latest `origin/main`, never while another session is publishing: each OTA is a full bundle and the newest one wins, so an OTA from an older commit silently removes later work.
 3. Owner says yes.
 4. Publish each platform separately. `--platform all` fails.
    `npx --yes eas-cli@24.11.0 update --channel production --environment production --platform android --message "<what changed>"`
