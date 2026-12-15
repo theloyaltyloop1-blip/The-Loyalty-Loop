@@ -119,6 +119,14 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-15 - Sheets without a panel (Table bookings "Booking rules") fixed in Sheet itself - pushed to main, OTA to follow in the combined release
+- Bug: on Android the Table bookings "Booking rules" sheet had no background panel, so the page showed through the title, steppers and Save button. Same class of bug as the programme picker (8a7f022). Cause: `<Sheet>` with no `sheetStyle` rendered a bare view.
+- Fix: `Sheet` (shopper and Business `components/Sheet.tsx`) now gives a default panel when `sheetStyle` is not passed: theme `colors.background`, 28px top corners, grab handle, bottom safe-area padding, max height 90%, overflow hidden. Callers that pass `sheetStyle` are unchanged. Backdrop, per-Modal GestureHandlerRootView, `expandable` and the shopper blur backdrop kept. The two Sheet.tsx files already differed (shopper has the blur backdrop and 44px drag area); only the panel addition is shared.
+- Callers without `sheetStyle` (now covered): Business `TableBookingsPage` (detail and rules sheets), Business `DemoBanner`, shopper `DemoBanner`. Every other `<Sheet` in both apps already passed `sheetStyle`. `TableBookingsPage` detail sheet now sits in a ScrollView so a long note scrolls.
+- Files: apps/retailer/src/components/Sheet.tsx, apps/shopper/src/components/Sheet.tsx, apps/retailer/src/TableBookingsPage.tsx. JS only.
+- Checks run: real `npm ci`, `npx tsc --noEmit` passes in apps/retailer and apps/shopper. NOT run: any phone or emulator; small-phone scrolling of the 5-stepper rules sheet, dark mode, and the shopper DemoBanner look are unseen.
+- OTAs: none published here. A separate release session will merge other branches on top and publish shopper 1.0.1 to 1.0.4 and Business 1.0.1 and 1.0.2 (android and ios) once. Until then phones still run 66089d7.
+- Next (Claude, release session): publish the combined OTAs; (owner): open Table bookings, tap Booking rules, check the panel.
 ### 2026-12-15 - Sheet handle drag fixed on Android (own gesture root inside the Modal) - LIVE, not checked on a phone
 - Bug: on the owner's Android phone the shopper Settings sheet opened about halfway and the handle did nothing (no drag up, no drag down to close; only the backdrop tap closed it).
 - Cause (from reading code and react-native-gesture-handler 2.28, not reproduced on a device): Android draws a React Native `Modal` in its own native window, outside the app's root `GestureHandlerRootView` in `App.tsx`, so the handle's pan never fired. The drag-to-close pan had the same flaw; the expand logic from 5bb5943 was not the cause.
