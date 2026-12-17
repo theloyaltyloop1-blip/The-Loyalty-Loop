@@ -1731,7 +1731,20 @@ function ShopDetail({
               : passStamps ? { value: String(Math.min(value, threshold)), of: `/${threshold}` } : null}
             progress={membership && !passStamps && !holding ? passProgress : null}
             progressLabel={holding ? (membership ? 'Loading your card…' : 'Join to start collecting') : passLabel}
-            code={membership ? <View ref={codeRef} onLayout={showCode} style={{ alignItems: 'center' }}><QRCode value={`loyaltyloop:customer:${userId}`} size={190} /><Tip id="member-code" text="Show this code when you pay to collect" /></View> : null}
+            code={membership ? <View ref={codeRef} onLayout={showCode} style={{ alignItems: 'center' }}><QRCode value={`loyaltyloop:customer:${userId}`} size={190} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'}
+                disabled={addingToWallet}
+                onPress={addToWallet}
+                style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: addingToWallet ? 0.5 : pressed ? 0.8 : 1 })}
+              >
+                <Image
+                  source={Platform.OS === 'ios' ? require('./assets/wallet/add-to-apple-wallet.png') : require('./assets/wallet/add-to-google-wallet.png')}
+                  style={{ width: Platform.OS === 'ios' ? 158 : 181, height: 50 }}
+                  resizeMode="contain"
+                />
+              </Pressable><Tip id="member-code" text="Show this code when you pay to collect" /></View> : null}
             action={membership ? null : (
               <Pressable accessibilityRole="button" onPress={join} disabled={busy} style={({ pressed }) => [{ marginTop: 26, backgroundColor: '#FFFFFF', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 48, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 8 }, (busy || pressed) && { opacity: 0.8 }]}>
                 <Text style={{ color: skin.dark ? skin.bg : skin.ink, fontWeight: '800', fontSize: 17 }}>{busy ? 'Joining…' : 'Join card'}</Text>
@@ -1763,19 +1776,6 @@ function ShopDetail({
         <BookTable businessId={business.id} shopName={business.name} accent={skin.accent} ink={skin.dark ? skin.bg : skin.ink} />
         {membership ? (
           <View style={{ gap: 12, marginTop: 16 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'}
-              disabled={addingToWallet}
-              onPress={addToWallet}
-              style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: addingToWallet ? 0.5 : pressed ? 0.8 : 1 })}
-            >
-              <Image
-                source={Platform.OS === 'ios' ? require('./assets/wallet/add-to-apple-wallet.png') : require('./assets/wallet/add-to-google-wallet.png')}
-                style={{ width: Platform.OS === 'ios' ? 158 : 181, height: 50 }}
-                resizeMode="contain"
-              />
-            </Pressable>
             <PassRow skin={skin} icon={<BellIcon color={skin.ink} size={20} />} label="News and offers" right={<AppSwitch value={!membership.promos_opted_out} onValueChange={(v) => void setShopNotifications(v)} trackColor={{ true: skin.accent }} />} />
           </View>
         ) : null}
