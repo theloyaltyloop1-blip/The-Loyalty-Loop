@@ -22,7 +22,7 @@ Read this whole file before any work. Rules are in `CLAUDE.md`.
 
 ## 2. What is live
 
-**Website** (`apps/web`): shopper pages, owner dashboard, admin at `/access` (rebuilt 2026-11-15), AI programme builder, "Try it" demo on the home page, dark mode, outage message (`apps/web/public/status.json`), phone visitors sent to the apps (`src/components/mobile-app-gate.tsx`; phone-only web pages go in `WEB_ONLY_PATHS`), release-email admin tab (`/access?view=release-emails`).
+**Website** (`apps/web`): shopper pages, owner dashboard, admin at `/access` (rebuilt 2026-11-15), AI programme builder, "Try it" demo on the home page, dark mode, outage message (`apps/web/public/status.json`), phone visitors offered the app or the website (`src/components/mobile-app-gate.tsx`; phone-only web pages go in `WEB_ONLY_PATHS`), release-email admin tab (`/access?view=release-emails`).
 
 **Email codes (2026-11-21):** sign-up and password reset use a 6-digit code typed in the app or website, not a link, everywhere. Supabase templates show the code and keep the link as a fallback (source in `supabase/templates/`). Email OTP length 6, expiry 3600 s.
 
@@ -121,6 +121,12 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-17 - Phone gate lets visitors choose app or website (no auto-redirect) - NOT shipped (committed locally, not pushed)
+- What: `apps/web/src/components/mobile-app-gate.tsx`: removed the auto-redirect timer, `REDIRECT_DELAY_MS` and `REDIRECTED_KEY`. Sheet now says "Choose how to continue" / "{app.name} works great as an app, or you can carry on in your browser." with two equally sized buttons: primary "Open {store}" and secondary "Continue on the website" (existing session dismissal / `?web=1`). Business vs shopper app detection, `WEB_ONLY_PATHS`, crawler exclusion and animation unchanged. Header comment updated.
+- Branch: `claude/mobile-gate-choice` from origin/main a5af5d3. Commit: pending push.
+- Checks run: `npm ci` (root and apps/web), `npm --prefix apps/web run build` (tsc -b + vite build) passes, using dummy `VITE_SUPABASE_*` values because none were available here. NOT run: any phone or emulator, live-site check on a mobile user-agent.
+- Open: push to main (blocked in this session), then check https://www.the-loyalty-loop.com on a mobile UA: both buttons show, no redirect. Then add the commit hash here.
+- Next (Claude, after the owner's yes to push): push, verify, record hash.
 ### 2026-12-15 - "Book a table" sheet panel fixed, and Sheet can no longer render a style without a background - LIVE, not seen on a phone
 - What: the shopper's Book a table sheet passed `sheetStyle={ maxHeight: '88%' }`, so the default panel never applied and it looked see-through. `TableBooking.tsx` now has theme background, 28px top corners, a grab handle (as in `Offers.tsx`) and bottom safe-area padding; the content already sat in a ScrollView. Both `Sheet.tsx` files (shopper and retailer) now put the default panel colour and corners under any `sheetStyle` that sets no backgroundColor (`StyleSheet.flatten`; arrays and undefined handled). Skipped when `backdrop={false}`: that is the full-screen camera sheet (`flex: 1`), which renders as before. Callers that set a background are unchanged; the grab handle still shows only when no `sheetStyle` is passed.
 - Other pop-ups audited: the remaining `Modal` uses (ReceiptPrinter, RewardCelebration, SuccessCheck in both apps, retailer MapPinPicker and the Help modal) draw their own surfaces. None are sheet-like without a background.

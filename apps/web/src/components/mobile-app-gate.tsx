@@ -3,9 +3,10 @@ import { useLocation } from 'react-router-dom'
 import { APPS } from '@/lib/store-links'
 import { LoopMark } from '@/components/loop-mark'
 
-// On a phone the website steps aside for the app: a full-screen "Continue in our
-// app" sheet, then a hop to the store after a short pause. Android goes to Google
-// Play, iPhone/iPad to the App Store. Business pages send owners to the Business app.
+// On a phone the website offers the app: a full-screen "Choose how to continue"
+// sheet with two equal options, "Open <store>" and "Continue on the website". There
+// is no automatic redirect; the visitor chooses. Android links to Google Play,
+// iPhone/iPad to the App Store. Business pages offer the Business app.
 //
 // Left alone: desktops, search-engine crawlers (Googlebot's mobile UA says Android,
 // and redirecting it would wreck indexing), and the pages a phone must be able to
@@ -14,8 +15,6 @@ import { LoopMark } from '@/components/loop-mark'
 // "Continue on the website" (or ?web=1) dismisses it for the rest of the visit.
 
 const DISMISS_KEY = 'loyalty-loop-stay-on-web'
-const REDIRECTED_KEY = 'loyalty-loop-store-redirected'
-const REDIRECT_DELAY_MS = 1600
 const WEB_ONLY_PATHS = ['/auth/', '/reset-password', '/forgot-password', '/access', '/whatsapp', '/unsubscribe', '/legal/']
 const BUSINESS_PATHS = ['/owner', '/join', '/signup/owner']
 
@@ -73,20 +72,10 @@ export function MobileAppGate() {
   useEffect(() => {
     if (!show) return
     document.documentElement.style.overflow = 'hidden'
-    // Go to the store once per visit. If they come back with the back button,
-    // leave the sheet up with its button rather than bouncing them out again.
-    let timer: number | undefined
-    if (readSession(REDIRECTED_KEY) !== '1') {
-      timer = window.setTimeout(() => {
-        writeSession(REDIRECTED_KEY, '1')
-        window.location.href = storeUrl
-      }, REDIRECT_DELAY_MS)
-    }
     return () => {
-      window.clearTimeout(timer)
       document.documentElement.style.overflow = ''
     }
-  }, [show, storeUrl])
+  }, [show])
 
   if (!show) return null
 
@@ -107,14 +96,13 @@ export function MobileAppGate() {
           <LoopMark className="size-12 object-contain" />
         </div>
         <h1 id="mobile-app-gate-title" className="mt-7 font-display text-3xl font-bold tracking-tight">
-          Continue in our app
+          Choose how to continue
         </h1>
         <p className="mt-3 text-base text-muted-foreground">
-          {app.name} works best on your phone as an app. Taking you to {storeName}…
+          {app.name} works great as an app, or you can carry on in your browser.
         </p>
         <a
           href={storeUrl}
-          onClick={() => writeSession(REDIRECTED_KEY, '1')}
           className="mt-8 flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground transition-[transform,background-color] duration-200 ease-out hover:bg-primary-hover active:scale-[0.97]"
         >
           Open {storeName}
@@ -122,7 +110,7 @@ export function MobileAppGate() {
         <button
           type="button"
           onClick={stayOnWeb}
-          className="mt-4 min-h-11 px-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline"
+          className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full border-2 border-foreground/15 bg-card px-6 text-base font-semibold text-foreground transition-[transform,background-color] duration-200 ease-out hover:bg-muted active:scale-[0.97]"
         >
           Continue on the website
         </button>
