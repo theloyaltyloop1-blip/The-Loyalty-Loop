@@ -121,12 +121,12 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
-### 2026-12-17 - Phone gate lets visitors choose app or website (no auto-redirect) - NOT shipped (committed locally, not pushed)
+### 2026-12-17 - Phone gate lets visitors choose app or website (no auto-redirect) - LIVE (pushed to main; Vercel deploy and mobile check pending)
 - What: `apps/web/src/components/mobile-app-gate.tsx`: removed the auto-redirect timer, `REDIRECT_DELAY_MS` and `REDIRECTED_KEY`. Sheet now says "Choose how to continue" / "{app.name} works great as an app, or you can carry on in your browser." with two equally sized buttons: primary "Open {store}" and secondary "Continue on the website" (existing session dismissal / `?web=1`). Business vs shopper app detection, `WEB_ONLY_PATHS`, crawler exclusion and animation unchanged. Header comment updated.
-- Branch: `claude/mobile-gate-choice` from origin/main a5af5d3. Commit: pending push.
+- Branch: `claude/mobile-gate-choice` from origin/main a5af5d3. Commit: `0e1c52d` on main (JS website only; no OTA, no app change).
 - Checks run: `npm ci` (root and apps/web), `npm --prefix apps/web run build` (tsc -b + vite build) passes, using dummy `VITE_SUPABASE_*` values because none were available here. NOT run: any phone or emulator, live-site check on a mobile user-agent.
-- Open: push to main (blocked in this session), then check https://www.the-loyalty-loop.com on a mobile UA: both buttons show, no redirect. Then add the commit hash here.
-- Next (Claude, after the owner's yes to push): push, verify, record hash.
+- Open: live check on https://www.the-loyalty-loop.com with a mobile user-agent (both buttons show, no redirect) not yet done; the session network did not allow that host.
+- Next (owner or Claude): open the site on a phone or mobile UA and confirm.
 ### 2026-12-15 - "Book a table" sheet panel fixed, and Sheet can no longer render a style without a background - LIVE, not seen on a phone
 - What: the shopper's Book a table sheet passed `sheetStyle={ maxHeight: '88%' }`, so the default panel never applied and it looked see-through. `TableBooking.tsx` now has theme background, 28px top corners, a grab handle (as in `Offers.tsx`) and bottom safe-area padding; the content already sat in a ScrollView. Both `Sheet.tsx` files (shopper and retailer) now put the default panel colour and corners under any `sheetStyle` that sets no backgroundColor (`StyleSheet.flatten`; arrays and undefined handled). Skipped when `backdrop={false}`: that is the full-screen camera sheet (`flex: 1`), which renders as before. Callers that set a background are unchanged; the grab handle still shows only when no `sheetStyle` is passed.
 - Other pop-ups audited: the remaining `Modal` uses (ReceiptPrinter, RewardCelebration, SuccessCheck in both apps, retailer MapPinPicker and the Help modal) draw their own surfaces. None are sheet-like without a background.
