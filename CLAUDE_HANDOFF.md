@@ -121,6 +121,11 @@ Also never run for real: a signed-in Ask Whirl question, a win-back send, a rele
 - **Dates:** Apple Sign-In secret expires 2027-03-10 (regenerate by hand). Apple Wallet pass certificate expires 2027-10-08.
 
 ## 8. Log (newest first)
+### 2026-12-17 - Wallet badge moved under the QR code, centred (shop page) - LIVE, nothing seen on a phone
+- What: on the shop page the Add to Apple/Google Wallet badge now sits centred inside the white code tile, directly under the QR, instead of in the row list below. Commit `02d033c` on main. Shopper only; JS only. `npx tsc --noEmit` passed. Not checked on a phone (tile height grows by about 64 pt; Tip text now sits under the badge).
+- OTAs (production, `--environment production`, one platform at a time; group IDs android / ios): shopper 1.0.4 `1f6f64c9-a3e8-429c-b562-4ec38919c118` / `49fe95a7-8c7d-4871-b3ac-0d7ab176ed1a`; 1.0.3 `28b386a6-7143-4341-85d6-f6e67147404c` / `6ce64d00-63f5-4c9f-9e12-0f7d719eb632`; 1.0.2 `7a4c84a8-1caf-4958-a8e8-fa49d8bee4c7` / `16ed87cb-82cf-4691-a44b-9374e43e1793`; 1.0.1 `d99886fc-d71f-4712-bc56-f06a3e10e0ed` / `c8ef8432-a1ff-4380-9d2e-0d6bdae099e6`. Older runtimes used a temporary app.json version, restored. Bundle download check not done (asset CDN 403).
+- Rollback: republish the 2026-12-15 official-badge groups (entry below) or `update:roll-back-to-embedded`.
+
 ### 2026-12-17 - Phone gate lets visitors choose app or website (no auto-redirect) - LIVE, checked with Playwright mobile UAs, not on a real phone
 - What: `apps/web/src/components/mobile-app-gate.tsx`: removed the auto-redirect timer, `REDIRECT_DELAY_MS` and `REDIRECTED_KEY`. Sheet now says "Choose how to continue" / "{app.name} works great as an app, or you can carry on in your browser." with two equally sized buttons: primary "Open {store}" and secondary "Continue on the website" (existing session dismissal / `?web=1`). Business vs shopper app detection, `WEB_ONLY_PATHS`, crawler exclusion and animation unchanged. Header comment updated.
 - Branch: `claude/mobile-gate-choice` from origin/main a5af5d3. Commit: `0e1c52d` on main (JS website only; no OTA, no app change).
